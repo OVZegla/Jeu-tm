@@ -1,0 +1,575 @@
+{
+ "textures": {
+  "asphalt_02": {
+   "diff": "tex/asphalt_02/diff.jpg",
+   "nor_gl": "tex/asphalt_02/nor_gl.jpg",
+   "arm": "tex/asphalt_02/arm.jpg"
+  },
+  "gravel_road": {
+   "diff": "tex/gravel_road/diff.jpg",
+   "nor_gl": "tex/gravel_road/nor_gl.jpg",
+   "arm": "tex/gravel_road/arm.jpg"
+  },
+  "forest_ground_04": {
+   "diff": "tex/forest_ground_04/diff.jpg",
+   "nor_gl": "tex/forest_ground_04/nor_gl.jpg",
+   "arm": "tex/forest_ground_04/arm.jpg"
+  },
+  "sparse_grass": {
+   "diff": "tex/sparse_grass/diff.jpg",
+   "nor_gl": "tex/sparse_grass/nor_gl.jpg",
+   "arm": "tex/sparse_grass/arm.jpg"
+  },
+  "rock_face_03": {
+   "diff": "tex/rock_face_03/diff.jpg",
+   "nor_gl": "tex/rock_face_03/nor_gl.jpg",
+   "arm": "tex/rock_face_03/arm.jpg"
+  },
+  "japanese_stone_wall": {
+   "diff": "tex/japanese_stone_wall/diff.jpg",
+   "nor_gl": "tex/japanese_stone_wall/nor_gl.jpg",
+   "arm": "tex/japanese_stone_wall/arm.jpg"
+  },
+  "garage_floor": {
+   "diff": "tex/garage_floor/diff.jpg",
+   "nor_gl": "tex/garage_floor/nor_gl.jpg",
+   "arm": "tex/garage_floor/arm.jpg"
+  },
+  "painted_brick": {
+   "diff": "tex/painted_brick/diff.jpg",
+   "nor_gl": "tex/painted_brick/nor_gl.jpg",
+   "arm": "tex/painted_brick/arm.jpg"
+  },
+  "corrugated_iron": {
+   "diff": "tex/corrugated_iron/diff.jpg",
+   "nor_gl": "tex/corrugated_iron/nor_gl.jpg",
+   "arm": "tex/corrugated_iron/arm.jpg"
+  },
+  "painted_metal_shutter": {
+   "diff": "tex/painted_metal_shutter/diff.jpg",
+   "nor_gl": "tex/painted_metal_shutter/nor_gl.jpg",
+   "arm": "tex/painted_metal_shutter/arm.jpg"
+  },
+  "forest_leaves_04": {
+   "diff": "tex/forest_leaves_04/diff.jpg",
+   "nor_gl": "tex/forest_leaves_04/nor_gl.jpg",
+   "arm": "tex/forest_leaves_04/arm.jpg"
+  }
+ },
+ "hdr": {
+  "day": {
+   "file": "env_day.hdr",
+   "w": 512,
+   "h": 256,
+   "peak": {
+    "u": 0.5947265625,
+    "v": 0.232421875,
+    "elev_deg": 48.1640625,
+    "lum": 22806.560365625,
+    "mean": 0.6739303369200554
+   }
+  },
+  "night": {
+   "file": "env_night.hdr",
+   "w": 512,
+   "h": 256,
+   "peak": {
+    "u": 0.5986328125,
+    "v": 0.404296875,
+    "elev_deg": 17.2265625,
+    "lum": 10574.7963421875,
+    "mean": 0.2290908211130358
+   }
+  },
+  "garage": {
+   "file": "env_garage.hdr",
+   "w": 512,
+   "h": 256,
+   "peak": {
+    "u": 0.0263671875,
+    "v": 0.310546875,
+    "elev_deg": 34.1015625,
+    "lum": 66.388975,
+    "mean": 0.5609166408498946
+   }
+  }
+ },
+ "sky": {
+  "day": {
+   "file": "sky_day.jpg",
+   "below_deg": 5.625,
+   "exposure": 0.55
+  },
+  "night": {
+   "file": "sky_night.jpg",
+   "below_deg": 5.625,
+   "exposure": 0.6
+  }
+ },
+ "impostors": {
+  "fir": {
+   "albedo": "fir_albedo.webp",
+   "normal": "fir_normal.jpg",
+   "cols": 8,
+   "rows": 3,
+   "frames": {
+    "a": {
+     "width": 5.931956383670452,
+     "height": 11.863912767340905,
+     "base": 0.11863912767340905,
+     "views": 8
+    },
+    "b": {
+     "width": 4.788892757090077,
+     "height": 9.577785514180153,
+     "base": 0.09577785514180154,
+     "views": 8
+    },
+    "c": {
+     "width": 4.796264535017549,
+     "height": 9.592529070035098,
+     "base": 0.09592529070035098,
+     "views": 8
+    }
+   }
+  },
+  "grass": {
+   "albedo": "grass_albedo.webp",
+   "cols": 4,
+   "frames": {
+    "g0": {
+     "width": 0.37209607233459574,
+     "height": 0.37209607233459574,
+     "base": 0.0037209607233459575,
+     "views": 1
+    },
+    "g1": {
+     "width": 0.3471074344267889,
+     "height": 0.3471074344267889,
+     "base": 0.0034710743442678887,
+     "views": 1
+    },
+    "g2": {
+     "width": 0.33727997365190454,
+     "height": 0.33727997365190454,
+     "base": 0.0033727997365190455,
+     "views": 1
+    },
+    "g3": {
+     "width": 0.4085488702773406,
+     "height": 0.4085488702773406,
+     "base": 0.004085488702773406,
+     "views": 1
+    }
+   }
+  }
+ },
+ "models": {
+  "barrier": "models/barrier.glb",
+  "box": "models/box.glb",
+  "coveredcar": "models/coveredcar.glb",
+  "deadtrunk": "models/deadtrunk.glb",
+  "extinguisher": "models/extinguisher.glb",
+  "fern": "models/fern.glb",
+  "hanglamp": "models/hanglamp.glb",
+  "pole": "models/pole.glb",
+  "pump": "models/pump.glb",
+  "rocks_a": "models/rocks_a.glb",
+  "rocks_b": "models/rocks_b.glb",
+  "shrub": "models/shrub.glb",
+  "storagecart": "models/storagecart.glb",
+  "streetlamp": "models/streetlamp.glb",
+  "stump": "models/stump.glb",
+  "toolcart": "models/toolcart.glb",
+  "tyre": "models/tyre.glb",
+  "walllamp": "models/walllamp.glb",
+  "wetsign": "models/wetsign.glb"
+ },
+ "provenance": [
+  {
+   "id": "kloofendal_48d_partly_cloudy_puresky",
+   "type": "hdri",
+   "authors": [
+    "Greg Zaal",
+    "Jarod Guest"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky"
+  },
+  {
+   "id": "qwantani_moon_noon_puresky",
+   "type": "hdri",
+   "authors": [
+    "Greg Zaal",
+    "Jarod Guest"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/qwantani_moon_noon_puresky"
+  },
+  {
+   "id": "autoshop_01",
+   "type": "hdri",
+   "authors": [
+    "Oliksiy Yakovlyev"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/autoshop_01"
+  },
+  {
+   "id": "asphalt_02",
+   "type": "texture",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/asphalt_02"
+  },
+  {
+   "id": "gravel_road",
+   "type": "texture",
+   "authors": [
+    "Amal Kumar"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/gravel_road"
+  },
+  {
+   "id": "forest_ground_04",
+   "type": "texture",
+   "authors": [
+    "Rob Tuytel",
+    "Rico Cilliers"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/forest_ground_04"
+  },
+  {
+   "id": "sparse_grass",
+   "type": "texture",
+   "authors": [
+    "Amal Kumar"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/sparse_grass"
+  },
+  {
+   "id": "leafy_grass",
+   "type": "texture",
+   "authors": [
+    "Charlotte Baglioni"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/leafy_grass"
+  },
+  {
+   "id": "rock_face_03",
+   "type": "texture",
+   "authors": [
+    "Dario Barresi",
+    "Rico Cilliers"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/rock_face_03"
+  },
+  {
+   "id": "japanese_stone_wall",
+   "type": "texture",
+   "authors": [
+    "Rico Cilliers",
+    "Charlotte Baglioni",
+    "Dario Barresi"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/japanese_stone_wall"
+  },
+  {
+   "id": "garage_floor",
+   "type": "texture",
+   "authors": [
+    "Jenelle van Heerden"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/garage_floor"
+  },
+  {
+   "id": "painted_brick",
+   "type": "texture",
+   "authors": [
+    "Amal Kumar"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/painted_brick"
+  },
+  {
+   "id": "corrugated_iron",
+   "type": "texture",
+   "authors": [
+    "Jenelle van Heerden",
+    "Dimitrios Savva"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/corrugated_iron"
+  },
+  {
+   "id": "painted_metal_shutter",
+   "type": "texture",
+   "authors": [
+    "Dario Barresi",
+    "Rico Cilliers",
+    "Charlotte Baglioni"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/painted_metal_shutter"
+  },
+  {
+   "id": "pine_bark",
+   "type": "texture",
+   "authors": [
+    "Dimitrios Savva"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/pine_bark"
+  },
+  {
+   "id": "forest_leaves_04",
+   "type": "texture",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/forest_leaves_04"
+  },
+  {
+   "id": "fir_sapling",
+   "type": "model",
+   "authors": [
+    "Rob Tuytel",
+    "Rico Cilliers"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/fir_sapling"
+  },
+  {
+   "id": "pine_sapling_small",
+   "type": "model",
+   "authors": [
+    "Rob Tuytel",
+    "Rico Cilliers"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/pine_sapling_small"
+  },
+  {
+   "id": "fir_sapling_medium",
+   "type": "model",
+   "authors": [
+    "Rob Tuytel",
+    "Rico Cilliers"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/fir_sapling_medium"
+  },
+  {
+   "id": "rock_moss_set_01",
+   "type": "model",
+   "authors": [
+    "Kless Gyzen"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/rock_moss_set_01"
+  },
+  {
+   "id": "rock_moss_set_02",
+   "type": "model",
+   "authors": [
+    "Kless Gyzen"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/rock_moss_set_02"
+  },
+  {
+   "id": "boulder_01",
+   "type": "model",
+   "authors": [
+    "Rico Cilliers"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/boulder_01"
+  },
+  {
+   "id": "fern_02",
+   "type": "model",
+   "authors": [
+    "Rob Tuytel",
+    "Rico Cilliers"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/fern_02"
+  },
+  {
+   "id": "tree_stump_01",
+   "type": "model",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/tree_stump_01"
+  },
+  {
+   "id": "dead_tree_trunk",
+   "type": "model",
+   "authors": [
+    "Rob Tuytel"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/dead_tree_trunk"
+  },
+  {
+   "id": "grass_medium_01",
+   "type": "model",
+   "authors": [
+    "Rob Tuytel",
+    "Rico Cilliers"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/grass_medium_01"
+  },
+  {
+   "id": "shrub_04",
+   "type": "model",
+   "authors": [
+    "Rico Cilliers"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/shrub_04"
+  },
+  {
+   "id": "modular_electricity_poles",
+   "type": "model",
+   "authors": [
+    "James Ray Cock"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/modular_electricity_poles"
+  },
+  {
+   "id": "concrete_road_barrier",
+   "type": "model",
+   "authors": [
+    "Amal Kumar"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/concrete_road_barrier"
+  },
+  {
+   "id": "street_lamp_01",
+   "type": "model",
+   "authors": [
+    "Josh Dean"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/street_lamp_01"
+  },
+  {
+   "id": "tool_cart",
+   "type": "model",
+   "authors": [
+    "Savva Zakharov"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/tool_cart"
+  },
+  {
+   "id": "industrial_storage_cart",
+   "type": "model",
+   "authors": [
+    "Jule Bielitz"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/industrial_storage_cart"
+  },
+  {
+   "id": "old_tyre",
+   "type": "model",
+   "authors": [
+    "MP"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/old_tyre"
+  },
+  {
+   "id": "tire_pump",
+   "type": "model",
+   "authors": [
+    "Garrison Gager"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/tire_pump"
+  },
+  {
+   "id": "hanging_industrial_lamp",
+   "type": "model",
+   "authors": [
+    "Kuutti Siitonen"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/hanging_industrial_lamp"
+  },
+  {
+   "id": "korean_fire_extinguisher_01",
+   "type": "model",
+   "authors": [
+    "UM JOORIN"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/korean_fire_extinguisher_01"
+  },
+  {
+   "id": "cardboard_box_01",
+   "type": "model",
+   "authors": [
+    "Rahul Chaudhary"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/cardboard_box_01"
+  },
+  {
+   "id": "covered_car",
+   "type": "model",
+   "authors": [
+    "MP"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/covered_car"
+  },
+  {
+   "id": "WetFloorSign_01",
+   "type": "model",
+   "authors": [
+    "Fran Calvente"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/WetFloorSign_01"
+  },
+  {
+   "id": "industrial_wall_lamp",
+   "type": "model",
+   "authors": [
+    "Kuutti Siitonen"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/industrial_wall_lamp"
+  },
+  {
+   "id": "kloppenheim_02_puresky",
+   "type": "hdri",
+   "authors": [
+    "Greg Zaal",
+    "Jarod Guest"
+   ],
+   "licence": "CC0",
+   "page": "https://polyhaven.com/a/kloppenheim_02_puresky"
+  }
+ ],
+ "car": "car/nsx_hd.json"
+}

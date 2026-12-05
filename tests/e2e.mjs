@@ -1,19 +1,19 @@
 // End-to-end browser checks (Chromium/SwiftShader): play, garage edit + mount, multi-touch drive, drift, night, reload persistence, Canvas 2D fallback
 import { createRequire } from 'node:module'; import path from 'node:path'; import fs from 'node:fs';
 const require = createRequire(import.meta.url); const { chromium } = require('playwright');
-const OUT = process.argv[2] || '/tmp'; const URL = 'file://' + path.resolve('thon-mayo-touge.html');
+const OUT = process.argv[2] || '/tmp'; const URL = 'file://' + path.resolve('thon-mayo-touge.html') + (process.argv[3] || '');
 const report = {}; const shot = (p, n) => p.screenshot({ path: `${OUT}/${n}.png` });
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
 const p = await ctx.newPage(); const errs = [];
 p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); p.on('pageerror', e => errs.push('pageerror: ' + e.message));
-await p.goto(URL); await p.waitForFunction(() => window.TMT && TMT.G.sim, null, { timeout: 30000 });
+await p.goto(URL); await p.waitForFunction(() => window.TMT && TMT.G.ready, null, { timeout: 120000 });
 report.renderer = await p.evaluate(() => TMT.G.renderer.kind);
 await p.click('#play'); await p.waitForTimeout(400);
 report.audioState = await p.evaluate(() => TMT.G.audio.ctx ? TMT.G.audio.ctx.state : 'none');
 // --- garage: drag fender handle #2 (top) outward/up in profile view, then a bad drag into the tyre, undo, mount
 await p.evaluate(() => { TMT.G.manual = true; }); // deterministic frames
-const frame = n => p.evaluate(n => { for (let k = 0; k < n; k++) TMT.tick(1 / 30); }, n);
+const frame = n => p.evaluate(n => { const R = TMT.G.renderer, real = R.render; R.render = () => {}; for (let k = 0; k < n; k++) { if (k === n - 1) R.render = real; TMT.tick(1 / 30); } R.render = real; }, n);
 await frame(30);
 const hpos = async i => p.evaluate(i => { const h = document.querySelectorAll('#handles .hd')[i]; const r = h.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, n: document.querySelectorAll('#handles .hd').length }; }, i);
 const drag = async (i, dx, dy) => { const h = await hpos(i); await p.evaluate(({ h, dx, dy, i }) => {
@@ -61,7 +61,9 @@ await tp('#c-gas', 4, 'pointerdown'); await p.evaluate(() => { window.dispatchEv
 // place the car on the col straight (sample 140) and drive with scripted inputs through the frame loop
 await p.evaluate(() => { const T = TMT.TRACK, k = 110; const s = TMT.G.sim; s.reset(T.xs[k], T.zs[k], Math.atan2(T.tx[k], T.tz[k]), T.ys[k]); s.hintIdx = k; TMT.G.camInit = true; });
 const drive = (secs, fn) => p.evaluate(({ secs, fn }) => { const f = new Function('s', 't', 'T', fn); const s = TMT.G.sim; let t = 0; let maxD = 0; const n = Math.round(secs * 30);
-  for (let i = 0; i < n; i++) { const inp = f(s, t, TMT.TRACK); TMT.G.input.read = () => inp; TMT.tick(1 / 30); t += 1 / 30; maxD = Math.max(maxD, Math.abs(s.driftAngle * 57.3)); }
+  const R = TMT.G.renderer, real = R.render; R.render = () => {}; // simulate without drawing every frame (SwiftShader is CPU-only), draw the last one
+  for (let i = 0; i < n; i++) { const inp = f(s, t, TMT.TRACK); TMT.G.input.read = () => inp; if (i === n - 1) R.render = real; TMT.tick(1 / 30); t += 1 / 30; maxD = Math.max(maxD, Math.abs(s.driftAngle * 57.3)); }
+  R.render = real;
   return { kmh: +(s.speed * 3.6).toFixed(0), gear: s.gear, rpm: Math.round(s.rpm), drift: +(s.driftAngle * 57.3).toFixed(1), maxDrift: +maxD.toFixed(1), idx: s.hintIdx, lat: +TMT.surfaceAt(s.x, s.z, s.hintIdx).q?.lat.toFixed(2) }; }, { secs, fn });
 const PP = `const q=T.query(s.x,s.z,s.hintIdx);const v=s.speed;const k=(q.i+Math.max(4,Math.round((5+v*0.55)/2)))%T.N;let e=Math.atan2(T.xs[k]-s.x,T.zs[k]-s.z)-s.yaw;e=Math.atan2(Math.sin(e),Math.cos(e));let c=0;for(let m=0;m<Math.round((10+v*1.6)/2);m++)c=Math.max(c,Math.abs(T.curv[(q.i+m)%T.N]));const vt=Math.min(40,Math.sqrt(0.85*9.81/Math.max(c,1e-3)));`;
 report.climb = await drive(14, PP + `return {steer:Math.max(-1,Math.min(1,e*2.2+s.driftAngle*1.2)),throttle:v<vt-1?1:v<vt?0.3:0,brake:v>vt+2?1:0,hand:0};`);
@@ -85,17 +87,17 @@ await p.click('#b-garage'); await frame(10);
 report.modeAfterGarage = await p.evaluate(() => TMT.G.mode);
 // --- reload: persistence
 const saved = await p.evaluate(() => localStorage.getItem('tmt.save.v1'));
-await p.reload(); await p.waitForFunction(() => window.TMT && TMT.G.sim, null, { timeout: 30000 });
+await p.reload(); await p.waitForFunction(() => window.TMT && TMT.G.ready, null, { timeout: 120000 });
 report.persisted = await p.evaluate(() => ({ mounted: !!TMT.G.save.fender.mounted, parts: TMT.G.save.setup.parts, lsd: TMT.G.save.setup.lsd, night: TMT.G.save.settings.night, draftEditable: TMT.G.fDraft.L.idx.length > 0 }));
 report.saveBytes = saved && saved.length;
 // --- storage refused: game still usable
 const p2 = await ctx.newPage(); await p2.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('SecurityError'); } }); });
 const errs2 = []; p2.on('pageerror', e => errs2.push(e.message));
-await p2.goto(URL); await p2.waitForFunction(() => window.TMT && TMT.G.sim, null, { timeout: 30000 }); await p2.click('#play'); await p2.waitForTimeout(300); await p2.click('#g-drive'); await p2.waitForTimeout(300);
+await p2.goto(URL); await p2.waitForFunction(() => window.TMT && TMT.G.ready, null, { timeout: 120000 }); await p2.click('#play'); await p2.waitForTimeout(300); await p2.click('#g-drive'); await p2.waitForTimeout(300);
 report.noStorage = { storageOK: await p2.evaluate(() => TMT.G.storageOK), mode: await p2.evaluate(() => TMT.G.mode), info: await p2.evaluate(() => document.getElementById('tinfo').textContent), errors: errs2 };
 // --- Canvas 2D fallback
 const p3 = await ctx.newPage(); const errs3 = []; p3.on('pageerror', e => errs3.push(e.message));
-await p3.goto(URL + '#canvas2d'); await p3.waitForFunction(() => window.TMT && TMT.G.sim, null, { timeout: 30000 });
+await p3.goto(URL + '#canvas2d'); await p3.waitForFunction(() => window.TMT && TMT.G.ready, null, { timeout: 120000 });
 await p3.click('#play'); await p3.waitForTimeout(500); await p3.screenshot({ path: `${OUT}/30-canvas2d-garage.png` });
 await p3.click('#g-drive'); await p3.evaluate(() => { const T = TMT.TRACK, k = 300; const s = TMT.G.sim; s.reset(T.xs[k], T.zs[k], Math.atan2(T.tx[k], T.tz[k]), T.ys[k]); s.hintIdx = k; TMT.G.camInit = true; }); await p3.waitForTimeout(1500);
 await p3.screenshot({ path: `${OUT}/31-canvas2d-drive.png` });

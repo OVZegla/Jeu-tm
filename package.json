@@ -1,0 +1,12 @@
+{
+  "name": "thon-mayo-touge",
+  "private": true,
+  "description": "Jeu touge navigateur : HTML autonome",
+  "scripts": {
+    "build": "node tools/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "three": "^0.170.0"
+  }
+}

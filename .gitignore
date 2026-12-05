@@ -1,2 +1,5 @@
 *.blend1
 node_modules/
+assets_src/
+assets_build/
+node_modules/

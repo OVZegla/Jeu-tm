@@ -67,17 +67,27 @@ G.rebuildFenders = () => {
 };
 
 // ---------- renderer selection (WebGL, else Canvas 2D perspective)
-function pickRenderer() {
-  const want = location.hash === '#canvas2d' ? 'canvas2d' : G.save.settings.render;
-  const gl = $('gl'), c2 = $('c2d'); let r = null, why = '';
-  if (want !== 'canvas2d') { try { r = new GLRenderer(gl); } catch (e) { why = e.message; r = null; } }
-  if (!r) { r = new Canvas2DRenderer(c2); gl.classList.add('hidden'); c2.classList.remove('hidden'); }
-  else { c2.classList.add('hidden'); gl.classList.remove('hidden'); }
+// order: realistic three.js (WebGL2 + embedded Poly Haven pack) -> simple WebGL1 -> Canvas 2D
+const RENDER_NAMES = { three: 'Réaliste (three.js WebGL2, PBR)', webgl: 'WebGL simple', canvas2d: 'Canvas 2D (repli)' };
+function pickRenderer(skipThree) {
+  const h = location.hash; const want = h === '#canvas2d' ? 'canvas2d' : h === '#webgl' ? 'webgl' : G.save.settings.render;
+  const gl = $('gl'), c2 = $('c2d'); let r = null, why = G.renderWhy || '';
+  if (want === 'auto' && !skipThree) {
+    if (typeof R3LIB === 'undefined') why = 'moteur réaliste absent de ce fichier';
+    else try { r = new R3LIB.R3(gl, { TRACK, ROAD, PLAZA, TERRAIN, inPlaza, rng, quality: G.save.settings.quality, nsx: decodeNSX(NSX_DATA), geo: CAR.geo }); } catch (e) { why = e.message; r = null; }
+  }
+  if (!r && want !== 'canvas2d') { try { r = new GLRenderer(gl); } catch (e) { why = e.message; r = null; } }
+  if (!r) r = new Canvas2DRenderer(c2);
+  gl.classList.toggle('hidden', r.kind !== 'webgl'); c2.classList.toggle('hidden', r.kind !== 'canvas2d');
   G.renderer = r; G.renderWhy = why; resize();
+}
+function fallbackRenderer(err) { // realistic renderer failed while loading: drop it, keep playing with the simple one
+  console.warn('rendu réaliste indisponible', err); G.renderWhy = 'rendu réaliste indisponible : ' + (err && err.message || err);
+  if (G.renderer && G.renderer.destroy) G.renderer.destroy(); pickRenderer(true); buildLegacyWorld();
 }
 function resize() {
   const w = window.innerWidth, h = window.innerHeight; const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const q = G.save.settings.quality; const scale = G.renderer && G.renderer.kind === 'canvas2d' ? Math.min(1, dpr) * [0.45, 0.6, 0.8][q] : dpr * [0.55, 0.75, 1][q];
+  const q = G.save.settings.quality; const kind = G.renderer && G.renderer.kind; const scale = kind === 'canvas2d' ? Math.min(1, dpr) * [0.45, 0.6, 0.8][q] : kind === 'three' ? dpr * [0.5, 0.7, 0.9][q] : dpr * [0.55, 0.75, 1][q];
   if (G.renderer) G.renderer.resize(Math.max(64, Math.round(w * scale)), Math.max(64, Math.round(h * scale)));
   G.cam.aspect = w / h;
   const portrait = h > w && Math.min(w, h) < 900; $('rotate').classList.toggle('need', portrait);
@@ -85,7 +95,8 @@ function resize() {
 }
 
 // ---------- world
-function buildAll() {
+function buildLegacyWorld() { // meshes for the simple WebGL / Canvas 2D renderers
+  if (G.world) return;
   G.world = buildWorld(G.save.settings.quality); G.sky = buildSky(); G.room = buildGarageRoom();
   G.worldItems = [];
   for (const m of G.world.opaque) {
@@ -93,6 +104,9 @@ function buildAll() {
     G.worldItems.push({ mesh: m, layer, cull: m.name.startsWith('trees') || m.name.startsWith('garage') || m.name === 'village' });
   }
   for (const m of G.world.far) G.worldItems.push({ mesh: m, layer: 0, far2d: 4000 });
+}
+function buildAll() {
+  if (G.renderer.kind !== 'three') buildLegacyWorld();
   G.cfg = computeConfig(G.save.setup); G.sim = new CarSim(G.cfg); G.sim.events = []; G.sim.auto = G.save.settings.auto;
   G.applyPaint(); G.rebuildFenders();
   spawnAtGarage();
@@ -265,7 +279,7 @@ function buildPauseMenu() {
   $('pgrid').innerHTML = [
     ['Boîte', seg('auto', [[true, 'Auto'], [false, 'Manuelle']])], ['Direction', seg('steer', [['buttons', 'Boutons'], ['glisser', 'Glisser']])],
     ['Caméra', seg('cam', [['chase', 'Poursuite'], ['capot', 'Capot']])], ['Heure', seg('night', [[false, 'Jour'], [true, 'Nuit']])],
-    ['Qualité 3D', seg('quality', [[0, 'Légère'], [1, 'Standard'], [2, 'Haute']])], ['Rendu', seg('render', [['auto', 'Auto'], ['webgl', 'WebGL'], ['canvas2d', 'Canvas 2D']])],
+    ['Qualité 3D', seg('quality', [[0, 'Légère'], [1, 'Standard'], [2, 'Haute']])], ['Rendu', seg('render', [['auto', 'Réaliste'], ['webgl', 'Simple'], ['canvas2d', 'Canvas 2D']])],
     ['Fumée', seg('smoke', [[1, 'Oui'], [0, 'Non']])], ['Télémétrie', seg('tele', [[false, 'Non'], [true, 'Oui']])],
     ['Volume', `<input type="range" id="p-vol" min="0" max="1" step="0.05" value="${st.vol}" style="width:46%;accent-color:#f5c400">`],
   ].map(([l, c]) => `<div class="mrow"><span>${l}</span>${c}</div>`).join('');
@@ -273,12 +287,12 @@ function buildPauseMenu() {
     const key = sg.dataset.set; let v = b.dataset.v; v = v === 'true' ? true : v === 'false' ? false : /^\d+$/.test(v) ? +v : v;
     const prevQ = st.quality, prevR = st.render; st[key] = v; G.persist(true);
     if (key === 'auto') { G.sim.auto = v; if (v && G.sim.gear === 0) G.sim.gear = 1; }
-    if (key === 'quality' && v !== prevQ) { resize(); toast('Qualité appliquée (densité d’arbres au prochain lancement)'); }
+    if (key === 'quality' && v !== prevQ) { resize(); toast('Résolution appliquée (ombres et densité de forêt au prochain lancement)'); }
     if (key === 'render' && v !== prevR) toast('Mode de rendu appliqué au prochain lancement de la page');
     applyControlLayout(); buildPauseMenu();
   };
   $('p-vol').oninput = e => { st.vol = +e.target.value; G.audio.setVolume(st.vol); G.persist(true); };
-  $('pinfo').textContent = `Rendu : ${G.renderer.kind === 'webgl' ? 'WebGL' : 'Canvas 2D (repli)'}${G.renderWhy ? ' — ' + G.renderWhy : ''} · Modèle : NSX NA1 Blender léger (${CAR.tris} triangles, ${CAR.source}) · Son : synthèse (approximation, pas un enregistrement C30A) · Clavier : flèches/ZQSD, Espace frein à main, R remise en piste, N nuit, P pause, E/C rapports (boîte manuelle), T télémétrie.`;
+  $('pinfo').textContent = `Rendu : ${RENDER_NAMES[G.renderer.kind]}${G.renderWhy ? ' — ' + G.renderWhy : ''}${G.renderer.kind === 'three' ? ' · Textures, HDRI, arbres, rochers et accessoires : Poly Haven (CC0)' : ''} · Modèle : NSX NA1 Blender léger (${CAR.tris} triangles, ${CAR.source}) · Son : synthèse (approximation, pas un enregistrement C30A) · Clavier : flèches/ZQSD, Espace frein à main, R remise en piste, N nuit, P pause, E/C rapports (boîte manuelle), T télémétrie.`;
 }
 
 // ---------- frame
@@ -316,6 +330,7 @@ function tick(dt) {
 }
 function render() {
   const s = G.sim, cam = G.cam; cam.update(); if (cam.shiftX) { cam.proj[8] = cam.shiftX; cam.vp = M4.mul(cam.proj, cam.view); }
+  if (G.renderer.kind === 'three') { renderThree(s, cam); if (G.mode === 'garage') Garage.updateHandles(false); return; }
   let light, items;
   if (G.mode === 'garage') {
     light = { ...INDOOR, tail: 0.15, head: Garage.lights ? 1.0 : 0, night: 0, lamp: 1.0, hlOn: 0, hl0: [0, 0, 0], hl1: [0, 0, 0], hld: [0, 0, 1] };
@@ -333,6 +348,18 @@ function render() {
   if (G.mode === 'garage') Garage.updateHandles(false);
 }
 
+function renderThree(s, cam) {
+  const garage = G.mode === 'garage'; const it = carItems(s, garage, garage ? G.fDraft : G.fMounted);
+  const p = PAINTS.find(x => x.id === G.save.paint) || PAINTS[0];
+  const fender = it.length > 7 ? { L: it[7].mesh, R: it[8].mesh } : null;
+  const head = G.popup > 0.8 ? 1 : 0; const brake = !garage && s.input.brake > 0 && s.gear !== -1;
+  const tail = garage ? (Garage.lights ? 0.35 : 0) : (G.nightT > 0.35 ? 0.35 : 0) + (brake ? 0.9 : 0);
+  G.renderer.render({
+    mode: G.mode, cam, night: garage ? 0 : G.nightT, time: G.time, particles: G.particles, smoke: !!G.save.settings.smoke, paint: { id: p.id, rgb: p.c },
+    car: { M: it[0].model, pop: [it[1].model, it[2].model], wheels: [it[3].model, it[4].model, it[5].model, it[6].model], fender, brake, tail, head },
+  });
+}
+
 // ---------- boot
 function boot() {
   G.input = new Input($('app'));
@@ -341,14 +368,19 @@ function boot() {
   window.addEventListener('resize', resize); if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { G.persist(true); if (G.mode === 'drive') setPause(true); else G.audio.suspend(); } else if (G.mode === 'garage') G.audio.resume(); });
   window.addEventListener('pagehide', () => G.persist(true));
-  $('tinfo').textContent = 'Construction de la vallée…';
-  setTimeout(() => {
+  $('tinfo').textContent = 'Construction de la vallée…'; $('play').disabled = true;
+  setTimeout(async () => {
     try { buildAll(); }
     catch (e) { $('tinfo').textContent = 'Erreur de chargement : ' + e.message; throw e; }
-    $('tinfo').textContent = `${G.renderer.kind === 'webgl' ? 'Rendu WebGL' : 'Rendu Canvas 2D (repli)'} · NSX NA1 modèle Blender (${CAR.tris} tri) · ${G.storageOK ? 'sauvegarde locale active' : 'sauvegarde indisponible : jeu utilisable sans'}`;
+    if (G.renderer.kind === 'three') {
+      try { G.r3info = await G.renderer.init(msg => { if (msg) $('tinfo').textContent = msg; }); }
+      catch (e) { fallbackRenderer(e); }
+    }
+    G.ready = true; $('play').disabled = false;
+    $('tinfo').textContent = `${RENDER_NAMES[G.renderer.kind]}${G.renderer.kind === 'three' ? ' · textures, ciel et modèles Poly Haven (CC0)' : ''} · NSX NA1 modèle Blender (${CAR.tris} tri) · ${G.storageOK ? 'sauvegarde locale active' : 'sauvegarde indisponible : jeu utilisable sans'}${G.renderWhy ? ' · ' + G.renderWhy : ''}`;
     requestAnimationFrame(frame);
   }, 30);
-  $('play').onclick = () => { G.audio.start(); G.audio.setVolume(G.save.settings.vol); if (!G.sim) return; setMode('garage'); };
+  $('play').onclick = () => { G.audio.start(); G.audio.setVolume(G.save.settings.vol); if (!G.sim || !G.ready) return; setMode('garage'); };
   $('g-drive').onclick = $('g-drive2').onclick = () => { G.audio.start(); spawnAtGarage(); setMode('drive'); toast('Sors de l’atelier et prends la route du col'); };
   $('g-lights').onclick = () => { Garage.lights = !Garage.lights; $('g-lights').classList.toggle('primary', Garage.lights); };
   $('b-pause').onclick = () => setPause(true); $('p-resume').onclick = () => setPause(false);
@@ -380,6 +412,6 @@ function boot() {
     if (code === 'KeyT') { G.save.settings.tele = !G.save.settings.tele; applyControlLayout(); }
   };
   // test hooks (Playwright)
-  window.TMT = { G, TRACK, CAR, Garage, setMode, resetOnRoad, toggleNight, spawnAtGarage, tick, surfaceAt, step(n, inp) { const s = G.sim; Object.assign(s.input, inp || {}); for (let k = 0; k < n; k++) s.step(1 / 240); } };
+  window.TMT = { G, TRACK, CAR, Garage, setMode, resetOnRoad, toggleNight, spawnAtGarage, tick, surfaceAt, render, step(n, inp) { const s = G.sim; Object.assign(s.input, inp || {}); for (let k = 0; k < n; k++) s.step(1 / 240); } };
 }
 boot();

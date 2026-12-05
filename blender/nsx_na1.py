@@ -13,8 +13,30 @@ tyres 205/50ZR15 front, 225/50ZR16 rear. Everything else (overhangs, section
 heights, pop-up sizes) is an estimate from photos and must be checked against
 the reference sheet in docs/REFERENCES.md.
 """
-import bpy, bmesh, math, json, os, base64, struct
+import bpy, bmesh, math, json, os, base64, struct, sys
 from mathutils import Vector, Matrix
+
+# --hd: dense loft (spline-interpolated stations and sections), bevelled details, 3D wheels.
+# Same shape, axes and part names; written to exports/nsx_na1_hd.json for the realistic (three.js) renderer.
+HD = '--hd' in sys.argv
+
+
+def cr(p0, p1, p2, p3, t):
+    t2, t3 = t * t, t * t * t
+    return tuple(0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3) for a, b, c, d in zip(p0, p1, p2, p3))
+
+
+def densify(seq, n):
+    """Catmull-Rom through every point of seq, n samples per segment (end points kept)."""
+    if n <= 1:
+        return list(seq)
+    P = [seq[0]] + list(seq) + [seq[-1]]
+    out = []
+    for i in range(1, len(P) - 2):
+        for k in range(n):
+            out.append(cr(P[i - 1], P[i], P[i + 1], P[i + 2], k / n))
+    out.append(tuple(seq[-1]))
+    return out
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -106,6 +128,8 @@ def ring(st):
         (w, zm), (w - 0.006, zm + (zs - zm) * 0.55), (ws + 0.01, zs - 0.03), (ws, zs),
         (ws * 0.80, zs + (zt - zs) * 0.6 + 0.012), (ws * 0.45, zt + 0.008), (0.0, zt),
     ]
+    if HD:
+        half = densify(half, 3)
     pts = [(x, y, z) for (y, z) in half]
     pts += [(x, -y, z) for (y, z) in reversed(half[1:-1])]
     return pts  # closed ring, len = 2*len(half)-2
@@ -114,7 +138,7 @@ def ring(st):
 def build_body():
     bm = bmesh.new()
     rings = []
-    for st in STATIONS:
+    for st in (densify(STATIONS, 3) if HD else STATIONS):
         rings.append([bm.verts.new(p) for p in ring(st)])
     n = len(rings[0])
     for a, b in zip(rings[:-1], rings[1:]):
@@ -132,15 +156,16 @@ def build_body():
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     ob = obj_from_bm(bm, 'carrosserie')
     set_mats(ob, ['paint'])
-    # subdivide once for smoother panels
-    mod = ob.modifiers.new('sub', 'SUBSURF')
-    mod.levels = 1
-    mod.subdivision_type = 'SIMPLE'
-    bpy.context.view_layer.objects.active = ob
-    bpy.ops.object.modifier_apply(modifier='sub')
+    # subdivide once for smoother panels (the HD loft is already dense)
+    if not HD:
+        mod = ob.modifiers.new('sub', 'SUBSURF')
+        mod.levels = 1
+        mod.subdivision_type = 'SIMPLE'
+        bpy.context.view_layer.objects.active = ob
+        bpy.ops.object.modifier_apply(modifier='sub')
     # wheel arches: boolean with cylinders
     for (x, r) in ((XF, RF + 0.045), (XR, RR + 0.045)):
-        bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=r, depth=2.4, location=(x, 0, r - 0.045 + 0.01),
+        bpy.ops.mesh.primitive_cylinder_add(vertices=72 if HD else 32, radius=r, depth=2.4, location=(x, 0, r - 0.045 + 0.01),
                                             rotation=(math.pi / 2, 0, 0))
         cyl = bpy.context.active_object
         # keep the inner tunnel: cut only the outer 0.28 m on each side
@@ -174,8 +199,10 @@ def build_cabin():
     ]
     bm = bmesh.new()
     rings = []
-    for (x, zb, zr, wb, wr) in secs:
+    for (x, zb, zr, wb, wr) in (densify(secs, 3) if HD else secs):
         half = [(wb, zb), (wb - 0.02, zb + (zr - zb) * 0.35), (wr + 0.05, zr - 0.035), (wr, zr), (wr * 0.5, zr + 0.015), (0, zr + 0.02)]
+        if HD:
+            half = densify(half, 3)
         pts = [(x, y, z) for (y, z) in half] + [(x, -y, z) for (y, z) in reversed(half[:-1])]
         rings.append([bm.verts.new(p) for p in pts])
     n = len(rings[0])
@@ -207,6 +234,8 @@ def box(name, mat, x0, x1, y0, y1, z0, z1, coll=None):
         v.co.z = z0 if v.co.z < 0 else z1
     ob = obj_from_bm(bm, name, coll)
     set_mats(ob, [mat] if isinstance(mat, str) else mat)
+    if HD:  # rounded edges catch the light
+        m = ob.modifiers.new('bev', 'BEVEL'); m.width = min(0.008, 0.3 * min(x1 - x0, y1 - y0, z1 - z0)); m.segments = 2; m.limit_method = 'ANGLE'
     return ob
 
 
@@ -225,7 +254,21 @@ def build_details():
     obs.append(box('calandre', 'black', 2.12, 2.175, -0.46, 0.46, 0.22, 0.31))
     for s in (1, -1):
         obs.append(box('clignotant_%s' % ('G' if s > 0 else 'D'), 'amber', 2.08, 2.15, s * 0.52 - 0.11, s * 0.52 + 0.11, 0.40, 0.45))
-        obs.append(box('retro_%s' % ('G' if s > 0 else 'D'), 'paint', 0.50, 0.62, s * 0.83, s * 0.83 + s * 0.13, 0.86, 0.93))
+        if not HD:
+            obs.append(box('retro_%s' % ('G' if s > 0 else 'D'), 'paint', 0.50, 0.62, s * 0.83, s * 0.83 + s * 0.13, 0.86, 0.93))
+        else:  # aero mirror: rounded housing on a short stalk, dark glass face toward the rear
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=1.0, location=(0.56, s * 0.95, 0.905))
+            mo = bpy.context.active_object; mo.name = 'retro_%s' % ('G' if s > 0 else 'D'); mo.scale = (0.075, 0.105, 0.052)
+            bpy.ops.object.transform_apply(scale=True); set_mats(mo, ['paint', 'black'])
+            for pl in mo.data.polygons:
+                if pl.normal.x < -0.75:
+                    pl.material_index = 1
+            smooth(mo, 60); obs.append(mo)
+            obs.append(box('pied_retro_%s' % ('G' if s > 0 else 'D'), 'black', 0.57, 0.62, s * 0.84 if s > 0 else -0.87, s * 0.87 if s > 0 else -0.84, 0.86, 0.885))
+    if HD:  # wipers parked at the base of the windscreen
+        obs.append(box('essuie_G', 'black', 0.855, 0.875, -0.04, 0.52, 0.797, 0.809))
+        obs.append(box('essuie_D', 'black', 0.855, 0.875, -0.56, -0.08, 0.797, 0.809))
+        obs.append(box('plaque_ar', 'chrome', -2.302, -2.296, -0.26, 0.26, 0.42, 0.53))
     # exhausts
     for s in (1, -1):
         bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.045, depth=0.12, location=(-2.27, s * 0.42, 0.30), rotation=(0, math.pi / 2, 0))
@@ -328,11 +371,70 @@ def lathe_wheel(name, r, width, rim_r):
     return ob
 
 
+def lathe_wheel_hd(name, r, width, rim_r):
+    """Tyre with rounded shoulders + 5-spoke cast rim with depth (lip, dish, hub, nuts). Axis along Y, outer face +Y.
+    Face winding is not guaranteed: the renderer draws wheel materials double-sided."""
+    bm = bmesh.new(); seg = 56; w2 = width / 2
+    prof = [(rim_r * 0.99, -w2 + 0.004), (rim_r + 0.012, -w2 - 0.004)]
+    for k in range(9):  # inner sidewall -> tread -> outer sidewall, rounded shoulders
+        a = -math.pi / 2 + math.pi * k / 8
+        prof.append((r - 0.045 + 0.045 * math.cos(a) * (1 if abs(a) < 1.4 else 0.97), (w2 - 0.03) * math.sin(a) * (1.0 if abs(a) > 0.4 else 0.9) + (0.0 if abs(a) > 0.4 else 0)))
+    prof.insert(2, (r - 0.07, -w2 - 0.01)); prof.append((r - 0.07, w2 + 0.01))
+    prof += [(rim_r + 0.012, w2 + 0.004), (rim_r * 0.99, w2 - 0.004)]
+    rings = []
+    for k in range(seg):
+        a = 2 * math.pi * k / seg; c, sn = math.cos(a), math.sin(a)
+        rings.append([bm.verts.new((rr * c, yy, rr * sn)) for (rr, yy) in prof])
+    for k in range(seg):
+        A, B = rings[k], rings[(k + 1) % seg]
+        for i in range(len(prof) - 1):
+            f = bm.faces.new((A[i], A[i + 1], B[i + 1], B[i])); f.material_index = 0
+    def ring_strip(r0, y0, r1, y1, mat, n=seg):
+        vs0 = [bm.verts.new((r0 * math.cos(2 * math.pi * k / n), y0, r0 * math.sin(2 * math.pi * k / n))) for k in range(n)]
+        vs1 = [bm.verts.new((r1 * math.cos(2 * math.pi * k / n), y1, r1 * math.sin(2 * math.pi * k / n))) for k in range(n)]
+        for k in range(n):
+            j = (k + 1) % n; f = bm.faces.new((vs0[k], vs0[j], vs1[j], vs1[k])); f.material_index = mat
+    yl = w2 - 0.002
+    ring_strip(rim_r * 0.99, yl - 0.006, rim_r * 0.90, yl, 1)          # polished lip
+    ring_strip(rim_r * 0.90, yl, rim_r * 0.88, yl - 0.035, 1)          # lip inner wall
+    ring_strip(rim_r * 0.88, yl - 0.035, rim_r * 0.85, -w2 + 0.01, 2)  # barrel (dark, seen through the spokes)
+    # dark backing (brake / hub area)
+    ring_strip(rim_r * 0.85, -w2 + 0.01, 0.06, -w2 + 0.03, 2)
+    # 5 spokes: tapered, dished (hub proud of the lip)
+    yh = yl + 0.012
+    for k in range(5):
+        a = 2 * math.pi * k / 5
+        ca, sa = math.cos(a), math.sin(a)
+        def P(rr, t, y):
+            return bm.verts.new((rr * ca - t * sa, y, rr * sa + t * ca))
+        r0, r1 = 0.075, rim_r * 0.885
+        hw0, hw1 = 0.034, 0.024
+        yf0, yf1 = yh - 0.004, yl - 0.03
+        front = [P(r0, -hw0, yf0), P(r1, -hw1, yf1), P(r1, hw1, yf1), P(r0, hw0, yf0)]
+        back = [P(r0, -hw0 * 0.8, yf0 - 0.03), P(r1, -hw1 * 0.8, yf1 - 0.03), P(r1, hw1 * 0.8, yf1 - 0.03), P(r0, hw0 * 0.8, yf0 - 0.03)]
+        top = [P(r0, -hw0 * 0.55, yf0 + 0.006), P(r1, -hw1 * 0.55, yf1 + 0.004), P(r1, hw1 * 0.55, yf1 + 0.004), P(r0, hw0 * 0.55, yf0 + 0.006)]
+        # ridge on the spoke face (two facets), sides, back
+        for q in ((front[0], front[1], top[1], top[0]), (top[0], top[1], top[2], top[3]), (top[3], top[2], front[2], front[3]),
+                  (front[0], back[0], back[1], front[1]), (front[3], front[2], back[2], back[3]), (back[0], back[3], back[2], back[1])):
+            f = bm.faces.new(q); f.material_index = 1
+    # hub + centre cap + 5 nuts
+    ring_strip(0.08, yh - 0.006, 0.045, yh + 0.004, 1, 30)
+    ring_strip(0.045, yh + 0.004, 0.0, yh + 0.012, 3, 30)
+    for k in range(5):
+        a = 2 * math.pi * (k + 0.5) / 5; cx, cz = 0.058 * math.cos(a), 0.058 * math.sin(a)
+        vs = [bm.verts.new((cx + 0.009 * math.cos(2 * math.pi * j / 6), yh + 0.008, cz + 0.009 * math.sin(2 * math.pi * j / 6))) for j in range(6)]
+        f = bm.faces.new(vs); f.material_index = 3
+    ob = obj_from_bm(bm, name)
+    set_mats(ob, ['tire', 'rim', 'dark', 'chrome'])
+    smooth(ob, 40)
+    return ob
+
+
 def place_wheels():
     out = []
     for (x, r, wdt, rim, tr, tag) in ((XF, RF, WF_W, 15 * 0.0127, TF, 'av'), (XR, RR, WR_W, 16 * 0.0127, TR, 'ar')):
         for s in (1, -1):
-            ob = lathe_wheel('roue_%s_%s' % (tag, 'G' if s > 0 else 'D'), r, wdt, rim)
+            ob = (lathe_wheel_hd if HD else lathe_wheel)('roue_%s_%s' % (tag, 'G' if s > 0 else 'D'), r, wdt, rim)
             if s < 0:
                 ob.data.transform(Matrix.Scale(-1, 4, (0, 1, 0)))
                 ob.data.flip_normals()
@@ -433,7 +535,7 @@ def export_web(objs, path):
     return tri_total
 
 
-def render_views():
+def render_views(prefix=''):
     sc = bpy.context.scene
     # Cycles on CPU: works headless without a GPU / EGL
     sc.render.engine = 'CYCLES'
@@ -471,7 +573,7 @@ def render_views():
             cam_data.ortho_scale = scale
         else:
             cam_data.lens = 40
-        sc.render.filepath = os.path.join(HERE, 'renders', 'nsx_%s.png' % name)
+        sc.render.filepath = os.path.join(HERE, 'renders', '%snsx_%s.png' % (prefix, name))
         bpy.ops.render.render(write_still=True)
     bpy.data.objects.remove(g)
 
@@ -495,8 +597,11 @@ def main():
                 uc.objects.unlink(o)
             c.objects.link(o)
     static = [body, cabin] + details
-    tri = export_web(static + fenders + pops + wheels[:1] + wheels[2:3], os.path.join(ROOT, 'exports', 'nsx_na1_web.json'))
+    tri = export_web(static + fenders + pops + wheels[:1] + wheels[2:3], os.path.join(ROOT, 'exports', 'nsx_na1_hd.json' if HD else 'nsx_na1_web.json'))
     print('web triangles', tri)
+    if HD:
+        render_views('hd_')
+        return
     # glb
     bpy.ops.export_scene.gltf(filepath=os.path.join(ROOT, 'exports', 'nsx_na1.glb'), export_format='GLB', export_apply=True)
     render_views()

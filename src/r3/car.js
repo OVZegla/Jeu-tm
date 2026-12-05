@@ -1,5 +1,7 @@
-// NSX NA1 for the three.js renderer: the game's Blender mesh (same data as the WebGL / Canvas renderers) with physical
-// materials: clear-coated paint, reflective glass, chrome, rubber, emissive lamps; spot lights for the pop-up headlamps.
+// NSX NA1 for the three.js renderer, with physical materials: clear-coated paint, reflective glass, chrome, rubber,
+// emissive lamps; spot lights for the pop-up headlamps.
+// Model: "Honda NSX 1990" by Lexyc16 (Sketchfab, CC BY 4.0), converted by blender/nsx_sketchfab.py (TMC1 binary, gzip).
+// Fallback: the game's own Blender mesh (same data as the WebGL / Canvas renderers).
 import * as THREE from 'three';
 
 const srgb = (c) => new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace);
@@ -7,6 +9,34 @@ const srgb = (c) => new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSp
 export function decodeCar(data) { // same compact format as the game's NSX_DATA (int16 mm positions, int8 normals, uint16 indices)
   const b = (str) => { const bin = atob(str); const u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k); return u; };
   return { meta: data.meta, parts: data.parts.map(p => ({ name: p.n, mat: p.m, o: p.o, pos: new Int16Array(b(p.p).buffer), nrm: new Int8Array(b(p.q).buffer), idx: new Uint16Array(b(p.i).buffer) })) };
+}
+
+export async function decodeCarBin(u8) { // TMC1: see blender/nsx_sketchfab.py
+  const buf = await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const head = new Uint8Array(buf, 0, 4); if (String.fromCharCode(...head) !== 'TMC1') throw new Error('format voiture inconnu');
+  const jl = new DataView(buf).getUint32(4, true); const j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, jl))); const base = 8 + jl;
+  const parts = j.parts.map(p => {
+    let o = base + p.off; const pos = new Int16Array(buf, o, p.v * 3); o += p.v * 6; const nrm = new Int8Array(buf, o, p.v * 4); o += p.v * 4;
+    let uv = null; if (p.uv) { uv = new Uint16Array(buf, o, p.v * 2); o += p.v * 4; }
+    return { name: p.n, mat: p.m, o: p.o, pos, nrm, uv, idx: new Uint16Array(buf, o, p.i) };
+  });
+  return { format: 'tmc1', meta: j.meta, parts };
+}
+
+function tmcGroup(parts, mats) { // positions in mm relative to the part origin (the origin is applied by the caller)
+  const g = new THREE.Group();
+  for (const p of parts) {
+    const n = p.pos.length / 3; const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3);
+    for (let k = 0; k < n; k++) {
+      pos[k * 3] = p.pos[k * 3] / 1000; pos[k * 3 + 1] = p.pos[k * 3 + 1] / 1000; pos[k * 3 + 2] = p.pos[k * 3 + 2] / 1000;
+      nrm[k * 3] = p.nrm[k * 4] / 127; nrm[k * 3 + 1] = p.nrm[k * 4 + 1] / 127; nrm[k * 3 + 2] = p.nrm[k * 4 + 2] / 127;
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+    if (p.uv) { const uv = new Float32Array(n * 2); for (let k = 0; k < n * 2; k++) uv[k] = p.uv[k] / 65535; geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
+    geo.setIndex(new THREE.BufferAttribute(new Uint16Array(p.idx), 1)); geo.computeBoundingSphere();
+    const m = new THREE.Mesh(geo, mats[p.mat] || mats.dark); m.castShadow = true; m.receiveShadow = true; m.name = 'car-' + p.mat; g.add(m);
+  }
+  return g;
 }
 
 export function carMaterials() {
@@ -22,6 +52,10 @@ export function carMaterials() {
     tire: new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.86, metalness: 0.0, side: THREE.DoubleSide }),
     rim: new THREE.MeshStandardMaterial({ color: 0xc4c8cc, roughness: 0.26, metalness: 0.95, side: THREE.DoubleSide }),
     dark: new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide }),
+    lens: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.0, metalness: 0, transparent: true, opacity: 0.22, clearcoat: 1, depthWrite: false, envMapIntensity: 1.4 }),
+    rimface: new THREE.MeshStandardMaterial({ color: 0x8c9096, roughness: 0.3, metalness: 0.95, side: THREE.DoubleSide }),
+    exhaust: new THREE.MeshStandardMaterial({ color: 0xb8b8bc, roughness: 0.32, metalness: 1.0, side: THREE.DoubleSide }),
+    plate: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0 }),
   };
   for (const [k, v] of Object.entries(m)) v.name = 'car-' + k;
   return m;
@@ -51,17 +85,37 @@ function partsGroup(parts, mats, bake) { // one mesh per material, positions in 
 }
 
 export class Car3 {
-  constructor(nsx, geo) {
+  constructor(nsx, geo, tex = {}) {
     this.mats = carMaterials(); const M = this.mats;
-    const isStatic = n => !/^roue_|^phare_/.test(n);
-    const pick = n => nsx.parts.filter(p => p.name === n);
     this.root = new THREE.Group(); this.root.name = 'car'; this.root.matrixAutoUpdate = false;
     const fixed = (o) => { o.matrixAutoUpdate = false; return o; };
-    this.body = partsGroup(nsx.parts.filter(p => isStatic(p.name)), M, true); this.root.add(this.body);
-    // pop-ups and wheels are placed with the game's own matrices (world space), so they live at the scene root
-    this.popL = fixed(partsGroup(pick('phare_G'), M, false)); this.popR = fixed(partsGroup(pick('phare_D'), M, false));
-    const wf = partsGroup(pick('roue_av_G'), M, false), wr = partsGroup(pick('roue_ar_G'), M, false);
-    this.wheels = [wf, wf.clone(), wr, wr.clone()].map(fixed);
+    let headPos = [[0.6, 0.74, 1.95], [-0.6, 0.74, 1.95]], tailPos = [0.6, -0.6, 0.3, -0.3].map(x => [x, 0.77, -2.33]);
+    if (nsx.format === 'tmc1') { // downloaded model: own pop-up hinge, one wheel template scaled to the game's tyre radii
+      const me = this.meta = nsx.meta; const by = n => nsx.parts.filter(p => p.name === n);
+      if (tex.tire) { M.tire = new THREE.MeshStandardMaterial({ map: tex.tire, normalMap: tex.tireN || null, roughness: 0.82, metalness: 0, side: THREE.DoubleSide }); M.tire.name = 'car-tire'; }
+      if (tex.tail) { M.tail.map = tex.tail; M.tail.color.set(0xffffff); M.tail.emissiveMap = tex.tail; M.tail.emissive.set(0xff2a1a); M.tail.roughness = 0.2; }
+      if (tex.plate) M.plate.map = tex.plate;
+      this.body = tmcGroup(by('body'), M); this.root.add(this.body);
+      this.popHinge = new THREE.Vector3(...me.popHinge); this.popAngle = me.popAngle;
+      this.popL = fixed(tmcGroup(by('popL'), M)); this.popR = fixed(tmcGroup(by('popR'), M));
+      const wt = tmcGroup(by('wheel'), M); const wf = wt.clone(), wr = wt.clone();
+      wf.scale.setScalar(geo.rf / me.wheelR); wr.scale.setScalar(geo.rr / me.wheelR);
+      const wrap = (w) => { const g = new THREE.Group(); w.updateMatrix(); g.add(w); return fixed(g); };
+      this.wheels = [wrap(wf), wrap(wf.clone()), wrap(wr), wrap(wr.clone())];
+      // lamp positions: head lamps at their open position (rotated about the hinge), tail lamps from the lens bounds
+      const open = new THREE.Vector3(me.head.x, me.head.y, me.head.z).sub(this.popHinge).applyAxisAngle(new THREE.Vector3(1, 0, 0), this.popAngle).add(this.popHinge);
+      headPos = [[open.x, open.y, open.z + 0.03], [-open.x, open.y, open.z + 0.03]];
+      tailPos = [me.tail.x, -me.tail.x, me.tail.x * 0.5, -me.tail.x * 0.5].map(x => [x, me.tail.y, me.tail.z - 0.02]);
+      this._m = new THREE.Matrix4(); this._r = new THREE.Matrix4();
+    } else {
+      const isStatic = n => !/^roue_|^phare_/.test(n);
+      const pick = n => nsx.parts.filter(p => p.name === n);
+      this.body = partsGroup(nsx.parts.filter(p => isStatic(p.name)), M, true); this.root.add(this.body);
+      // pop-ups and wheels are placed with the game's own matrices (world space), so they live at the scene root
+      this.popL = fixed(partsGroup(pick('phare_G'), M, false)); this.popR = fixed(partsGroup(pick('phare_D'), M, false));
+      const wf = partsGroup(pick('roue_av_G'), M, false), wr = partsGroup(pick('roue_ar_G'), M, false);
+      this.wheels = [wf, wf.clone(), wr, wr.clone()].map(fixed);
+    }
     this.group = new THREE.Group(); this.group.name = 'car-all';
     this.group.add(this.root, this.popL, this.popR, ...this.wheels);
     // brake discs + calipers behind the spokes (read through the rim)
@@ -78,15 +132,15 @@ export class Car3 {
     this.ao = new THREE.Mesh(new THREE.PlaneGeometry(2.25, 5.0), new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, opacity: 0.62, depthWrite: false, color: 0x000000, polygonOffset: true, polygonOffsetFactor: -4 }));
     this.ao.rotation.x = -Math.PI / 2; this.ao.position.y = 0.02; this.ao.renderOrder = 2; this.root.add(this.ao);
     // headlamp spots (pop-up), attached to the body; beam aims slightly down the road
-    this.spots = [0.6, -0.6].map(x => {
-      const s = new THREE.SpotLight(0xfff1dc, 0, 120, 0.38, 0.5, 1.5); s.position.set(x, 0.74, 1.95); s.target.position.set(x * 0.6, 0.0, 22); this.root.add(s, s.target); return s;
+    this.spots = headPos.map(p => {
+      const s = new THREE.SpotLight(0xfff1dc, 0, 120, 0.38, 0.5, 1.5); s.position.set(...p); s.target.position.set(p[0] * 0.6, 0.0, 22); this.root.add(s, s.target); return s;
     });
     // lamp glows (additive sprites, read as bloom at night)
     const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.18, 'rgba(255,255,255,.55)'); g.addColorStop(0.5, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
     const glow = (col, size, pos) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, fog: true })); sp.scale.set(size, size, 1); sp.position.set(...pos); sp.renderOrder = 6; this.root.add(sp); return sp; };
-    this.headGlow = [0.6, -0.6].map(x => glow(0xfff2dd, 1.1, [x, 0.74, 1.98]));
-    this.tailGlow = [0.6, -0.6, 0.3, -0.3].map(x => glow(0xff1206, 0.55, [x, 0.77, -2.33]));
-    this.tailLight = new THREE.PointLight(0xff2010, 0, 6, 2); this.tailLight.position.set(0, 0.75, -2.45); this.root.add(this.tailLight);
+    this.headGlow = headPos.map(p => glow(0xfff2dd, 1.1, [p[0], p[1], p[2] + 0.03]));
+    this.tailGlow = tailPos.map(p => glow(0xff1206, 0.55, p));
+    this.tailLight = new THREE.PointLight(0xff2010, 0, 6, 2); this.tailLight.position.set(0, tailPos[0][1], tailPos[0][2] - 0.12); this.root.add(this.tailLight);
     this.fenders = new WeakMap(); this.fenderObjs = [];
     this.fenderMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.035, side: THREE.DoubleSide });
   }
@@ -103,10 +157,13 @@ export class Car3 {
     g.setIndex(new THREE.BufferAttribute(ix, 1)); g.computeBoundingSphere();
     o = new THREE.Mesh(g, this.fenderMat); o.castShadow = o.receiveShadow = true; this.fenders.set(fm, o); return o;
   }
-  // st: { M, pop: [ML, MR], wheels: [M x4], fender: {L, R} | null, brake, tail (0..1), head (0..1), garage }
+  // st: { M, pop: [ML, MR], popup (0..1), wheels: [M x4], fender: {L, R} | null, brake, tail (0..1), head (0..1), garage }
   update(st) {
     this.root.matrix.fromArray(st.M); this.root.matrixWorldNeedsUpdate = true;
-    this.popL.matrix.fromArray(st.pop[0]); this.popR.matrix.fromArray(st.pop[1]);
+    if (this.popHinge) { // M * T(hinge) * Rx(angle * popup)
+      const h = this.popHinge; this._r.makeRotationX(this.popAngle * (st.popup || 0)); this._r.setPosition(h);
+      this._m.fromArray(st.M).multiply(this._r); this.popL.matrix.copy(this._m); this.popR.matrix.copy(this._m);
+    } else { this.popL.matrix.fromArray(st.pop[0]); this.popR.matrix.fromArray(st.pop[1]); }
     st.wheels.forEach((w, k) => this.wheels[k].matrix.fromArray(w));
     for (const o of [this.popL, this.popR, ...this.wheels]) o.matrixWorldNeedsUpdate = true;
     // fenders

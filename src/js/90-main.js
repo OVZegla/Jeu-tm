@@ -356,7 +356,7 @@ function renderThree(s, cam) {
   const tail = garage ? (Garage.lights ? 0.35 : 0) : (G.nightT > 0.35 ? 0.35 : 0) + (brake ? 0.9 : 0);
   G.renderer.render({
     mode: G.mode, cam, night: garage ? 0 : G.nightT, time: G.time, particles: G.particles, smoke: !!G.save.settings.smoke, paint: { id: p.id, rgb: p.c },
-    car: { M: it[0].model, pop: [it[1].model, it[2].model], wheels: [it[3].model, it[4].model, it[5].model, it[6].model], fender, brake, tail, head },
+    car: { M: it[0].model, pop: [it[1].model, it[2].model], popup: G.popup, wheels: [it[3].model, it[4].model, it[5].model, it[6].model], fender, brake, tail, head },
   });
 }
 
@@ -377,7 +377,7 @@ function boot() {
       catch (e) { fallbackRenderer(e); }
     }
     G.ready = true; $('play').disabled = false;
-    $('tinfo').textContent = `${RENDER_NAMES[G.renderer.kind]}${G.renderer.kind === 'three' ? ' · textures, ciel et modèles Poly Haven (CC0)' : ''} · NSX NA1 modèle Blender (${G.renderer.carTris || CAR.tris} tri${G.renderer.carTris ? ', version HD' : ''}) · ${G.storageOK ? 'sauvegarde locale active' : 'sauvegarde indisponible : jeu utilisable sans'}${G.renderWhy ? ' · ' + G.renderWhy : ''}`;
+    $('tinfo').textContent = `${RENDER_NAMES[G.renderer.kind]}${G.renderer.kind === 'three' ? ' · textures, ciel et modèles Poly Haven (CC0)' : ''} · ${G.renderer.carSource ? `NSX « Honda NSX 1990 » par Lexyc16 (Sketchfab, CC BY 4.0, ${G.renderer.carTris} tri)` : `NSX NA1 modèle Blender (${G.renderer.carTris || CAR.tris} tri)`} · ${G.storageOK ? 'sauvegarde locale active' : 'sauvegarde indisponible : jeu utilisable sans'}${G.renderWhy ? ' · ' + G.renderWhy : ''}`;
     requestAnimationFrame(frame);
   }, 30);
   $('play').onclick = () => { G.audio.start(); G.audio.setVolume(G.save.settings.vol); if (!G.sim || !G.ready) return; setMode('garage'); };

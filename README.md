@@ -8,7 +8,7 @@ Jeu de conduite touge 3D, jouable dans le navigateur : un seul fichier HTML auto
 - **Ressources** : chaîne Poly Haven, à lancer dans l'ordre :
   - `tools/fetch_assets.py` ;
   - puis, avec le python de Blender (bpy + numpy + Pillow) : `process_models.py`, `bake_impostors.py`, `pack_assets.py` (ce dernier lance aussi `slim_assets.py`).
-- **Modèle** : `blender/nsx_na1.py` (bpy) produit `.blend`, `.glb`, l'export web compact et les rendus. Avec `--hd`, il produit `exports/nsx_na1_hd.json`, la version dense utilisée par le rendu réaliste.
+- **Modèle** : `blender/nsx_na1.py` (bpy) produit `.blend`, `.glb`, l'export web compact et les rendus. Le rendu réaliste utilise le modèle « Honda NSX 1990 » de Lexyc16 (Sketchfab, CC BY 4.0), converti par `blender/nsx_sketchfab.py` (format binaire compact gzip, `assets/car/`) ; voir `docs/REFERENCES.md`.
 - **Essais** :
   - `node tests/physics.mjs`
   - `NODE_PATH=$(npm root -g) node tests/e2e.mjs <dossier_captures>`

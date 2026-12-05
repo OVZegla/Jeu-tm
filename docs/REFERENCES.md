@@ -39,8 +39,11 @@ Divergence signalée : pont 4AT 4,066 (j-garage) ou 4,428 (Acura US). Non utilis
 
 ## Modèle 3D
 
-- `blender/nsx_na1.py` : modèle léger **original** construit par script, sans scan ni maillage tiers, à partir des cotes publiées et de proportions estimées.
-- Aucun logo ni badge ajouté ; la variante sans badge est donc celle par défaut.
+- **Rendu réaliste (three.js)** : « [Honda NSX 1990](https://sketchfab.com/3d-models/honda-nsx-1990-1cc15628a00a4739a6b6c01128927c8d) » par **Lexyc16** (Sketchfab), licence **CC BY 4.0** (attribution obligatoire), réalisé sous Blender 2.90, publié le 14/11/2020. Téléchargé par l'API Sketchfab (GLB) dans `assets_src/nsx_sketchfab/` (non versionné, métadonnées dans `model_info.json`).
+  Modifications (`blender/nsx_sketchfab.py`, `tools/car_textures.py`) : mise à l'échelle uniforme sur l'empattement publié (2,530 m, facteur 1,4768), axes du jeu, une seule roue gardée comme gabarit (le jeu place et braque les quatre, rayon ramené aux pneus 205/50R15 et 225/50R16), décimation des pièces denses (≈ 50 500 triangles au total), phares escamotables séparés gauche/droite avec la charnière et l'angle (28,6°) tirés de l'animation du modèle, textures recadrées. Les logos, plaques et marquages du modèle d'origine sont conservés à la demande de l'utilisateur (usage personnel).
+  À noter : la texture des feux arrière du modèle est une photo, et les jantes sont des jantes maille d'accessoire, pas les jantes d'origine NA1.
+- `blender/nsx_na1.py` : modèle léger **original** construit par script, sans scan ni maillage tiers, à partir des cotes publiées et de proportions estimées. Il sert aux rendus WebGL1 et Canvas 2D, et de secours au rendu réaliste (navigateur sans `DecompressionStream`).
+- Ce modèle léger n'a ni logo ni badge.
 - Dossier de photos de référence (profil, face, 3/4, détails) : **à constituer** pour la phase native, avec provenance par image.
 
 ## Ressources graphiques du rendu réaliste (Poly Haven, CC0)

@@ -5,7 +5,7 @@ import { AssetPack } from './assets.js';
 import { skyDome } from './materials.js';
 import { buildWorld3 } from './world.js';
 import { buildGarage3 } from './garage.js';
-import { Car3, decodeCar } from './car.js';
+import { Car3, decodeCar, decodeCarBin } from './car.js';
 
 const lin = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace);
 const dirFromPeak = (u, elDeg) => { const a = (u - 0.5) * 2 * Math.PI, e = elDeg * Math.PI / 180; return new THREE.Vector3(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)).normalize(); };
@@ -60,10 +60,15 @@ export class R3 {
     const GS = this.gscene = new THREE.Scene(); GS.environment = env.garage; GS.environmentIntensity = 0.55; GS.background = new THREE.Color(0x111318);
     this.garage = await step('Atelier…', () => buildGarage3(A, { quality: q })); GS.add(this.garage.group);
     // ---- car
-    let nsx = ctx.nsx; // light game mesh, replaced by the HD export of the same Blender model when the pack has it
-    if (A.manifest.car) try { nsx = decodeCar(JSON.parse(new TextDecoder().decode(A.bytes(A.manifest.car)))); } catch (e) { console.warn('NSX HD illisible', e); }
-    this.carTris = nsx.meta.triangles;
-    this.car = new Car3(nsx, ctx.geo); S.add(this.car.group);
+    let nsx = ctx.nsx, tex = {}; // game mesh, replaced by the downloaded model (Lexyc16, CC BY 4.0) when the pack has it
+    const C = A.manifest.car;
+    if (C && C.mesh && typeof DecompressionStream === 'function') try {
+      nsx = await decodeCarBin(A.bytes(C.mesh));
+      const t = (p, srgb = true) => A.texture(p, { srgb, repeat: false, flipY: false });
+      [tex.tail, tex.tire, tex.tireN, tex.plate] = await Promise.all([t(C.tail), t(C.tire), t(C.tireN, false), t(C.plate)]);
+    } catch (e) { console.warn('NSX téléchargée illisible', e); nsx = ctx.nsx; tex = {}; }
+    this.carTris = nsx.meta.triangles; this.carSource = nsx.meta.source || null;
+    this.car = new Car3(nsx, ctx.geo, tex); S.add(this.car.group);
     // compile shaders up front (no hitch when driving out)
     await step('Compilation des matériaux…', async () => {
       this.cam.position.set(30, 3, 0); this.cam.lookAt(0, 0, 0);

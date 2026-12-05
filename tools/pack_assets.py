@@ -2,7 +2,7 @@
 - textures PBR redimensionnées (JPG), ciels : hémisphère haut en JPG + petite HDR plate pour l'éclairage (IBL),
 - atlas d'imposteurs (sapins 3 variantes x 8 vues, touffes d'herbe), alpha étendu (dilatation) pour le mipmapping,
 - modèles GLB réduits. Écrit assets/manifest.json. À lancer avec le python du venv bpy (numpy + bpy + Pillow)."""
-import os, json, io, math
+import os, sys, json, io, math, subprocess
 import numpy as np
 from PIL import Image
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
@@ -101,10 +101,15 @@ for f in sorted(os.listdir(os.path.join(BUILD, 'models'))):
     if f.endswith('.glb'): shutil.copy(os.path.join(BUILD, 'models', f), os.path.join(md, f)); man['models'][f[:-4]] = 'models/' + f
 prov = json.load(open(os.path.join(SRC, 'provenance.json')))
 man['provenance'] = [{k: p[k] for k in ('id', 'type', 'authors', 'licence', 'page')} for p in prov]
-# HD export of the game's own NSX model (blender/nsx_na1.py --hd), used by the realistic renderer
-hd = os.path.join(ROOT, 'exports', 'nsx_na1_hd.json')
-if os.path.exists(hd):
-    os.makedirs(os.path.join(OUT, 'car'), exist_ok=True); shutil.copyfile(hd, os.path.join(OUT, 'car', 'nsx_hd.json')); man['car'] = 'car/nsx_hd.json'
+# NSX for the realistic renderer: downloaded model (Lexyc16, CC BY 4.0) converted by blender/nsx_sketchfab.py
+# (exports/nsx_sf/nsx_sf.bin) + textures cropped by tools/car_textures.py into assets/car/
+sf = os.path.join(ROOT, 'exports', 'nsx_sf', 'nsx_sf.bin')
+if os.path.exists(sf):
+    os.makedirs(os.path.join(OUT, 'car'), exist_ok=True); shutil.copyfile(sf, os.path.join(OUT, 'car', 'nsx_sf.bin'))
+    glb = os.path.join(ROOT, 'assets_src', 'nsx_sketchfab', 'nsx_lexyc16.glb')
+    if os.path.exists(glb): subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'tools', 'car_textures.py'), glb, os.path.join(OUT, 'car')], check=True)
+    man['car'] = {'mesh': 'car/nsx_sf.bin', 'tail': 'car/nsx_tail.jpg', 'tire': 'car/nsx_tire.jpg', 'tireN': 'car/nsx_tire_n.jpg', 'plate': 'car/nsx_plate.jpg',
+                  'source': 'Honda NSX 1990 by Lexyc16, CC BY 4.0, https://sketchfab.com/3d-models/honda-nsx-1990-1cc15628a00a4739a6b6c01128927c8d'}
 json.dump(man, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=1)
 tot = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(OUT) for f in fs)
 print('assets total', tot // 1024, 'KiB')

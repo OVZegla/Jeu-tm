@@ -27,7 +27,7 @@ if (!lite) {
   for (const s of Object.values(man.sky)) list.add(s.file);
   for (const i of Object.values(man.impostors)) { list.add(i.albedo); if (i.normal) list.add(i.normal); }
   for (const m of Object.values(man.models)) list.add(m);
-  if (man.car) list.add(man.car);
+  if (man.car) for (const f of Object.values(man.car)) if (typeof f === 'string' && /\.(bin|jpg|png)$/.test(f)) list.add(f);
   const pack = {}; let bytes = 0;
   for (const p of list) { const buf = fs.readFileSync(path.join(adir, p)); bytes += buf.length; pack[p] = buf.toString('base64'); }
   pre = `<script id="tmt-assets" type="application/json">${JSON.stringify(pack)}</script>\n<script>\n${r3.replace(/<\/script/gi, '<\\/script')}\n</script>\n`;

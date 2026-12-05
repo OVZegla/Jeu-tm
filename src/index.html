@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0c1524">
+<title>Thon Mayo Touge</title>
+<style>
+/*
+VOICE: garage de nuit, mécanique et précis, en français, sans fioritures.
+IDEA: une vraie appli de jeu mobile — l'atelier Thon Mayo, ses panneaux bleu nuit à bord de papier déchiré.
+PICTURE: la scène 3D plein écran est l'image ; l'interface se pose dessus en bandeaux discrets.
+COLOUR and TYPE: bleu nuit #0c1524 / ardoise #16233a, jaune Thon Mayo #f5c400, texte blanc cassé ; italique grasse système pour les titres.
+LAYOUT: paysage ; HUD de conduite dans les zones sûres, atelier = vue 3D + panneau droit + onglets bas.
+*/
+:root{color-scheme:dark;--bg:#0c1524;--panel:#142238;--panel2:#1b2d49;--line:#2b4064;--ink:#eef2f7;--mute:#9fb0c8;--yel:#f5c400;--yel2:#ffdb4d;--red:#ff4b3e;--blue:#3d86ff;
+--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none}
+body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+button{font:inherit;color:inherit}
+#app{position:fixed;inset:0}
+canvas.view{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hidden{display:none!important}
+.it{font-style:italic;font-weight:800;letter-spacing:-.01em}
+.btn{appearance:none;border:1px solid var(--line);background:var(--panel);border-radius:12px;min-height:44px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;cursor:pointer}
+.btn:focus-visible,.tab:focus-visible,.seg button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.btn.primary{background:var(--yel);color:#111;border-color:var(--yel)}
+.btn.small{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
+.btn[disabled]{opacity:.45}
+.torn{clip-path:var(--torn)}
+/* title */
+#title{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(120% 90% at 70% 20%,#1d3460 0%,#0c1524 60%);padding:calc(16px + var(--st)) calc(20px + var(--sr)) calc(16px + var(--sb)) calc(20px + var(--sl))}
+.logo{position:relative;padding:18px 34px 26px;background:#0f1c31;border:0;transform:rotate(-2deg)}
+.logo .l1{font-size:clamp(34px,7vw,64px);line-height:1;color:#fff}
+.logo .l2{font-size:clamp(34px,7vw,64px);line-height:1;color:var(--yel);margin-left:.9em}
+.logo svg{position:absolute;right:16px;top:8px;width:30%;height:auto}
+.tcard{display:grid;gap:18px;justify-items:center;text-align:center;max-width:640px}
+.tcard p{margin:0;color:var(--mute);font-size:14px;max-width:52ch}
+#play{min-width:220px;min-height:56px;font-size:20px;border-radius:14px}
+.tsmall{font-size:13px;color:var(--mute)}
+/* HUD */
+#hud{position:absolute;inset:0;pointer-events:none}
+#hud .ctl,#hud .hb{pointer-events:auto}
+#mini{position:absolute;left:calc(12px + var(--sl));top:calc(10px + var(--st));width:min(26vh,150px);height:min(26vh,150px);border-radius:50%;background:rgba(10,16,26,.55);border:2px solid rgba(255,255,255,.16)}
+.tr{position:absolute;right:calc(12px + var(--sr));top:calc(10px + var(--st));display:flex;gap:8px}
+.hb{width:46px;height:46px;border-radius:12px;background:rgba(12,20,34,.62);border:1.5px solid rgba(245,196,0,.65);display:grid;place-items:center;color:var(--yel);padding:0}
+.hb svg{width:24px;height:24px}
+#speedo{position:absolute;left:50%;bottom:calc(8px + var(--sb));transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:6px 26px 10px;background:linear-gradient(to bottom,rgba(10,16,26,.2),rgba(10,16,26,.72));border-radius:18px 18px 12px 12px;border-top:2px solid rgba(245,196,0,.8)}
+#spd{font-size:34px;font-weight:800;font-style:italic;font-variant-numeric:tabular-nums;min-width:2.2ch;text-align:right}
+#spd small{font-size:14px;font-weight:600;font-style:normal;color:var(--mute);margin-left:4px}
+#gear{font-size:24px;font-weight:800;color:var(--yel);border:2px solid var(--yel);border-radius:8px;min-width:38px;text-align:center;line-height:34px}
+#tcs{font-size:11px;font-weight:800;color:rgba(255,255,255,.25);border:1.5px solid currentColor;border-radius:5px;padding:1px 4px}#tcs.on{color:#ff9d2e}#tcs.off{display:none}
+#rpmbar{position:absolute;left:12px;right:12px;bottom:4px;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+#rpmbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3d86ff,#f5c400 70%,#ff4b3e)}
+#drift{position:absolute;left:50%;top:calc(14px + var(--st));transform:translateX(-50%);font-weight:800;font-style:italic;color:var(--yel);font-size:20px;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .2s}
+.ctl{position:absolute;border-radius:22px;background:rgba(14,22,36,.42);border:2px solid rgba(255,255,255,.22);display:grid;place-items:center;color:#fff;touch-action:none}
+.ctl.on{background:rgba(245,196,0,.32);border-color:var(--yel)}
+.ctl svg{width:44%;height:44%;pointer-events:none}
+#c-left{left:calc(18px + var(--sl));bottom:calc(22px + var(--sb));width:min(22vh,120px);height:min(22vh,120px);border-radius:50%}
+#c-right{left:calc(30px + min(22vh,120px) + var(--sl));bottom:calc(22px + var(--sb));width:min(22vh,120px);height:min(22vh,120px);border-radius:50%}
+#c-pad{left:calc(10px + var(--sl));bottom:calc(10px + var(--sb));width:38vw;height:46vh;border-radius:24px;border-style:dashed}
+#c-pad b{position:absolute;bottom:10px;font-size:12px;color:var(--mute);font-weight:600}
+#c-knob{position:absolute;width:64px;height:64px;border-radius:50%;background:rgba(245,196,0,.35);border:2px solid var(--yel);left:calc(50% - 32px);top:calc(50% - 32px);pointer-events:none}
+#c-gas{right:calc(18px + var(--sr));bottom:calc(20px + var(--sb));width:min(17vh,92px);height:min(44vh,200px);border-radius:20px}
+#c-brake{right:calc(30px + min(17vh,92px) + var(--sr));bottom:calc(20px + var(--sb));width:min(22vh,120px);height:min(20vh,96px)}
+#c-hand{right:calc(18px + var(--sr));bottom:calc(28px + min(44vh,200px) + var(--sb));width:min(17vh,92px);height:min(17vh,76px);border-radius:16px}
+#c-hand svg{width:34%;height:34%;margin-bottom:10px}
+#c-hand span,#c-brake span,#c-gas span{position:absolute;bottom:4px;font-size:10px;font-weight:700;color:rgba(255,255,255,.75);pointer-events:none}
+#c-up{right:calc(30px + min(17vh,92px) + var(--sr));bottom:calc(32px + min(20vh,96px) + var(--sb));width:56px;height:48px;border-radius:12px}
+#c-down{right:calc(96px + min(17vh,92px) + var(--sr));bottom:calc(32px + min(20vh,96px) + var(--sb));width:56px;height:48px;border-radius:12px}
+#c-up b,#c-down b{font-size:20px;pointer-events:none}
+#enter{position:absolute;left:50%;top:calc(64px + var(--st));transform:translateX(-50%);pointer-events:auto}
+#tele{position:absolute;left:calc(12px + var(--sl));top:calc(min(26vh,150px) + 20px + var(--st));font:12px/1.35 ui-monospace,Menlo,monospace;background:rgba(8,12,20,.72);padding:8px 10px;border-radius:10px;white-space:pre;color:#cfe;pointer-events:none}
+/* garage */
+#garage{position:absolute;inset:0;pointer-events:none}
+#garage>*{pointer-events:auto}
+.gtop{position:absolute;left:0;right:0;top:0;height:calc(54px + var(--st));padding:var(--st) calc(12px + var(--sr)) 0 calc(12px + var(--sl));display:flex;align-items:center;gap:12px;background:linear-gradient(#0c1524 0%,rgba(12,21,36,.92) 100%);border-bottom:2px solid var(--yel)}
+.gtop h1{margin:0;font-size:24px}
+.gtop .sp{flex:1}
+.chip{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);padding:0 10px;border:1px solid var(--line);border-radius:10px;min-height:36px;white-space:nowrap}
+.sign{position:absolute;left:calc(14px + var(--sl));top:calc(66px + var(--st));padding:8px 18px 14px;background:#0f1c31;transform:rotate(-1.5deg);pointer-events:none}
+.sign .it{font-size:22px;line-height:1}
+.sign .y{color:var(--yel);margin-left:20px}
+#views{position:absolute;left:calc(14px + var(--sl));bottom:calc(74px + var(--sb));display:flex;gap:6px;flex-wrap:wrap;max-width:44vw}
+#gpanel{position:absolute;right:calc(10px + var(--sr));top:calc(62px + var(--st));bottom:calc(72px + var(--sb));width:min(360px,44vw);background:rgba(16,28,48,.94);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;overflow:hidden}
+#gpanel header{padding:12px 14px 16px;background:var(--panel2)}
+#gpanel header h2{margin:0;font-size:20px;display:flex;align-items:center;gap:10px}
+#gpanel header p{margin:4px 0 0;font-size:13px;color:var(--mute)}
+#gbody{flex:1;overflow:auto;padding:10px 14px 14px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.row label{font-weight:600;font-size:15px}
+.row output{color:var(--yel);font-weight:700;font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
+.row input[type=range]{grid-column:1/-1;width:100%;height:32px;accent-color:var(--yel)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;background:transparent;min-height:40px;padding:0 10px;font-size:14px;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--yel);color:#111}
+.tog{width:52px;height:30px;border-radius:15px;background:#33435c;border:0;position:relative;cursor:pointer}
+.tog::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.tog.on{background:var(--yel)}.tog.on::after{left:25px}
+.status{margin:10px 0;padding:10px 12px;border-radius:10px;font-size:14px;background:rgba(61,134,255,.12);border:1px solid rgba(61,134,255,.4)}
+.status.bad{background:rgba(255,75,62,.12);border-color:rgba(255,75,62,.6)}
+.status.ok{background:rgba(70,200,120,.12);border-color:rgba(70,200,120,.5)}
+.status ul{margin:4px 0 0;padding-left:18px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.acts .btn{flex:1 1 auto}
+.part{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07);align-items:center}
+.part b{font-size:15px}.part small{grid-column:1;color:var(--mute);font-size:13px}.part em{grid-column:1/-1;color:var(--red);font-size:13px;font-style:normal}
+.part .btn{grid-row:1/3;grid-column:2}
+#dyno{width:100%;height:170px;display:block}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute);margin:2px 0 6px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.kv{display:grid;grid-template-columns:1fr auto auto;gap:4px 12px;font-size:13px;margin:8px 0}
+.kv span:nth-child(3n+2),.kv span:nth-child(3n){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kv .h{color:var(--mute)}
+.note{font-size:12px;color:var(--mute);margin:8px 0 0}
+.sw{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sw button{min-height:56px;border-radius:12px;border:2px solid transparent;cursor:pointer;display:flex;align-items:flex-end;padding:6px 8px;font-size:12px;font-weight:700;text-shadow:0 1px 3px #000}
+.sw button.on{border-color:var(--yel)}
+#gtabs{position:absolute;left:calc(8px + var(--sl));right:calc(8px + var(--sr));bottom:calc(6px + var(--sb));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tab{min-height:56px;border-radius:12px;border:2px solid transparent;background:rgba(16,28,48,.94);display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-style:italic;font-size:17px;cursor:pointer;position:relative}
+.tab svg{width:28px;height:22px}
+.tab::after{content:"";position:absolute;bottom:6px;right:18%;width:22%;height:4px;background:var(--yel);transform:skewX(-30deg);border-radius:1px}
+.tab.on{border-color:var(--yel)}
+#handles{position:absolute;inset:0;pointer-events:none}
+.hd{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;pointer-events:auto;display:grid;place-items:center;touch-action:none;cursor:grab}
+.hd::after{content:"";width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--yel);box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+.hd.bad::after{border-color:var(--red)}
+.hd.act::after{width:24px;height:24px}
+/* modal */
+.modal{position:absolute;inset:0;background:rgba(6,10,18,.72);display:grid;place-items:center;padding:calc(10px + var(--st)) calc(10px + var(--sr)) calc(10px + var(--sb)) calc(10px + var(--sl));pointer-events:auto}
+.mcard{width:min(720px,100%);max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 18px;touch-action:pan-y}
+.mcard h2{margin:0 0 10px;font-size:24px}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;border-bottom:1px solid rgba(255,255,255,.07)}
+.mrow span{font-weight:600;font-size:15px}
+.mcard .acts{margin-top:14px}
+#rotate{position:absolute;inset:0;background:var(--bg);display:none;place-items:center;text-align:center;padding:30px;z-index:50}
+#rotate svg{width:90px;height:90px;margin-bottom:16px;animation:rot 2.4s ease-in-out infinite}
+@keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (prefers-reduced-motion:reduce){#rotate svg{animation:none}}
+@media (orientation:portrait) and (max-width:900px){#rotate.need{display:grid}}
+#toast{position:absolute;left:50%;top:calc(118px + var(--st));transform:translateX(-50%);background:rgba(16,28,48,.96);border:1px solid var(--yel);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:40;max-width:80vw;text-align:center}
+#toast.show{opacity:1}
+#fps{position:absolute;right:calc(12px + var(--sr));top:calc(62px + var(--st));font:11px ui-monospace,Menlo,monospace;color:var(--mute);pointer-events:none}
+@media (max-height:430px){.gtop h1{font-size:20px}.tab{min-height:48px;font-size:15px}.tab svg{width:22px}#gpanel{bottom:calc(62px + var(--sb))}#views{bottom:calc(62px + var(--sb))}.sign{display:none}#spd{font-size:28px}}
+@media (max-width:700px){.chip{display:none}.tab span{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl" class="view"></canvas>
+  <canvas id="c2d" class="view hidden"></canvas>
+
+  <section id="title">
+    <div class="tcard">
+      <div class="logo torn" aria-label="Thon Mayo Touge">
+        <svg viewBox="0 0 120 50" aria-hidden="true"><path d="M2 46 L40 10 L54 24 L72 4 L118 46" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M20 44 C50 30 70 34 112 20" stroke="#f5c400" stroke-width="5" fill="none" stroke-linecap="round"/></svg>
+        <div class="l1 it">THON MAYO</div><div class="l2 it">TOUGE</div>
+      </div>
+      <p>Sors de l’atelier, monte le col, enchaîne les épingles en grip ou en glisse, puis rentre transformer la NSX.</p>
+      <button id="play" class="btn primary it" type="button">Jouer</button>
+      <div class="tsmall" id="tinfo">Préparation…</div>
+    </div>
+  </section>
+
+  <section id="hud" class="hidden">
+    <canvas id="mini" width="300" height="300"></canvas>
+    <div class="tr">
+      <button class="hb" id="b-reset" type="button" aria-label="Remise en piste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 3v5h5"/></svg></button>
+      <button class="hb" id="b-night" type="button" aria-label="Jour / nuit"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4a8.5 8.5 0 1 0 11.5 11.5z"/></svg></button>
+      <button class="hb" id="b-garage" type="button" aria-label="Retour à l’atelier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 10 12 4l9 6v10H3z"/><path d="M7 20v-6h10v6M7 17h10"/></svg></button>
+      <button class="hb" id="b-pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+    </div>
+    <div id="drift">Dérive 0°</div>
+    <button id="enter" class="btn primary small hidden" type="button">Entrer à l’atelier</button>
+    <div id="tele" class="hidden"></div>
+    <div id="c-left" class="ctl" data-ctl="left"><svg viewBox="0 0 24 24" fill="none" stroke="#f5c400" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg></div>
+    <div id="c-right" class="ctl" data-ctl="right"><svg viewBox="0 0 24 24" fill="none" stroke="#f5c400" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4l8 8-8 8"/></svg></div>
+    <div id="c-pad" class="ctl hidden" data-ctl="pad"><div id="c-knob"></div><b>Glisse pour braquer</b></div>
+    <div id="c-hand" class="ctl" data-ctl="hand"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M8 20 16 4"/><circle cx="16.5" cy="4.5" r="2.2"/><path d="M5 20h8"/></svg><span>FREIN À MAIN</span></div>
+    <div id="c-brake" class="ctl" data-ctl="brake"><svg viewBox="0 0 24 24" fill="#fff"><circle cx="7" cy="9" r="1.7"/><circle cx="12" cy="9" r="1.7"/><circle cx="17" cy="9" r="1.7"/><circle cx="7" cy="15" r="1.7"/><circle cx="12" cy="15" r="1.7"/><circle cx="17" cy="15" r="1.7"/></svg><span>FREIN</span></div>
+    <div id="c-gas" class="ctl" data-ctl="gas"><svg viewBox="0 0 24 40" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M6 30 18 10M6 22 18 2M6 38 18 18"/></svg><span>GAZ</span></div>
+    <div id="c-up" class="ctl hidden" data-ctl="up"><b>+</b></div>
+    <div id="c-down" class="ctl hidden" data-ctl="down"><b>−</b></div>
+    <div id="speedo"><div id="spd">0<small>km/h</small></div><div id="gear">N</div><b id="tcs">TCS</b><div id="rpmbar"><i></i></div></div>
+  </section>
+
+  <section id="garage" class="hidden">
+    <div class="gtop">
+      <button class="btn small" id="g-drive2" type="button" aria-label="Rouler"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f5c400" stroke-width="3" stroke-linecap="round"><path d="M15 4 7 12l8 8"/></svg></button>
+      <h1 class="it">Atelier</h1>
+      <div class="chip"><svg width="34" height="14" viewBox="0 0 68 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18h6m12 0h22m12 0h10l-1-6-12-3-10-6H24L14 9 4 11z"/><circle cx="15" cy="18" r="4"/><circle cx="49" cy="18" r="4"/></svg>NSX (NA1) ’90</div>
+      <div class="sp"></div>
+      <span id="savestate" class="tsmall"></span>
+      <button class="btn small" id="g-lights" type="button">Phares</button>
+      <button class="btn primary small it" id="g-drive" type="button">Rouler ▸</button>
+    </div>
+    <div class="sign torn"><div class="it">THON MAYO</div><div class="it y">ATELIER</div></div>
+    <div id="handles"></div>
+    <div id="views"></div>
+    <aside id="gpanel"><header class="torn"><h2 id="gtitle"></h2><p id="gsub"></p></header><div id="gbody"></div></aside>
+    <nav id="gtabs">
+      <button class="tab on" data-tab="carrosserie" type="button"><svg viewBox="0 0 68 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18h6m12 0h22m12 0h10l-1-6-12-3-10-6H24L14 9 4 11z"/><circle cx="15" cy="18" r="4"/><circle cx="49" cy="18" r="4"/></svg><span>Carrosserie</span></button>
+      <button class="tab" data-tab="moteur" type="button"><svg viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 8h4V5h8v3h5l3 3h3v8h-3l-3 3H10l-4-4H3v-6h3z"/></svg><span>Moteur</span></button>
+      <button class="tab" data-tab="chassis" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20 19 6M8 13l3 3M10 11l3 3M12 9l3 3"/><circle cx="19" cy="5" r="2"/><circle cx="4.5" cy="20" r="2"/></svg><span>Châssis</span></button>
+      <button class="tab" data-tab="peinture" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M14 3l7 7-4 4-7-7zM10 7l-4 4 3 3M9 14l-5 7"/></svg><span>Peinture</span></button>
+    </nav>
+  </section>
+
+  <section id="pause" class="modal hidden" aria-modal="true" role="dialog" aria-labelledby="ptitle">
+    <div class="mcard">
+      <h2 id="ptitle" class="it">Pause</h2>
+      <div class="mgrid" id="pgrid"></div>
+      <p class="note" id="pinfo"></p>
+      <div class="acts"><button class="btn" id="p-garage" type="button">Atelier</button><button class="btn" id="p-reset" type="button">Remise en piste</button><button class="btn primary" id="p-resume" type="button">Reprendre</button></div>
+    </div>
+  </section>
+
+  <div id="rotate"><div><svg viewBox="0 0 24 24" fill="none" stroke="#f5c400" stroke-width="1.6"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><div class="it" style="font-size:24px">Tourne ton iPhone</div><p class="tsmall">Le jeu se joue en paysage.</p></div></div>
+  <div id="toast"></div>
+  <div id="fps"></div>
+</div>
+<script>
+/*__GAME_JS__*/
+</script>
+</body>
+</html>

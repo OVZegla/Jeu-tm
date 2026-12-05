@@ -106,7 +106,7 @@ export class R3 {
     const night = st.night, garage = st.mode === 'garage';
     this.syncCamera(st.cam);
     if (this.paintSig !== st.paint.id + st.paint.rgb.join()) { this.paintSig = st.paint.id + st.paint.rgb.join(); this.car.setPaint(st.paint.rgb, st.paint.id); }
-    this.car.update({ ...st.car, garage });
+    this.car.update({ ...st.car, garage, night });
     const scene = garage ? this.gscene : this.scene;
     if (this.car.group.parent !== scene) scene.add(this.car.group);
     if (!garage) {

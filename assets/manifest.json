@@ -5,11 +5,6 @@
    "nor_gl": "tex/asphalt_02/nor_gl.jpg",
    "arm": "tex/asphalt_02/arm.jpg"
   },
-  "gravel_road": {
-   "diff": "tex/gravel_road/diff.jpg",
-   "nor_gl": "tex/gravel_road/nor_gl.jpg",
-   "arm": "tex/gravel_road/arm.jpg"
-  },
   "forest_ground_04": {
    "diff": "tex/forest_ground_04/diff.jpg",
    "nor_gl": "tex/forest_ground_04/nor_gl.jpg",
@@ -24,11 +19,6 @@
    "diff": "tex/rock_face_03/diff.jpg",
    "nor_gl": "tex/rock_face_03/nor_gl.jpg",
    "arm": "tex/rock_face_03/arm.jpg"
-  },
-  "japanese_stone_wall": {
-   "diff": "tex/japanese_stone_wall/diff.jpg",
-   "nor_gl": "tex/japanese_stone_wall/nor_gl.jpg",
-   "arm": "tex/japanese_stone_wall/arm.jpg"
   },
   "garage_floor": {
    "diff": "tex/garage_floor/diff.jpg",
@@ -71,8 +61,8 @@
   },
   "night": {
    "file": "env_night.hdr",
-   "w": 512,
-   "h": 256,
+   "w": 256,
+   "h": 128,
    "peak": {
     "u": 0.5986328125,
     "v": 0.404296875,
@@ -83,8 +73,8 @@
   },
   "garage": {
    "file": "env_garage.hdr",
-   "w": 512,
-   "h": 256,
+   "w": 256,
+   "h": 128,
    "peak": {
     "u": 0.0263671875,
     "v": 0.310546875,

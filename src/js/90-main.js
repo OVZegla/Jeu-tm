@@ -292,7 +292,7 @@ function buildPauseMenu() {
     applyControlLayout(); buildPauseMenu();
   };
   $('p-vol').oninput = e => { st.vol = +e.target.value; G.audio.setVolume(st.vol); G.persist(true); };
-  $('pinfo').textContent = `Rendu : ${RENDER_NAMES[G.renderer.kind]}${G.renderWhy ? ' — ' + G.renderWhy : ''}${G.renderer.kind === 'three' ? ' · Textures, HDRI, arbres, rochers et accessoires : Poly Haven (CC0)' : ''} · Modèle : NSX NA1 Blender léger (${CAR.tris} triangles, ${CAR.source}) · Son : synthèse (approximation, pas un enregistrement C30A) · Clavier : flèches/ZQSD, Espace frein à main, R remise en piste, N nuit, P pause, E/C rapports (boîte manuelle), T télémétrie.`;
+  $('pinfo').textContent = `Rendu : ${RENDER_NAMES[G.renderer.kind]}${G.renderWhy ? ' — ' + G.renderWhy : ''}${G.renderer.kind === 'three' ? ' · Textures, HDRI, arbres, rochers et accessoires : Poly Haven (CC0)' : ''} · Modèle : NSX NA1 Blender ${G.renderer.carTris ? 'HD' : 'léger'} (${G.renderer.carTris || CAR.tris} triangles, ${CAR.source}) · Son : synthèse (approximation, pas un enregistrement C30A) · Clavier : flèches/ZQSD, Espace frein à main, R remise en piste, N nuit, P pause, E/C rapports (boîte manuelle), T télémétrie.`;
 }
 
 // ---------- frame
@@ -377,7 +377,7 @@ function boot() {
       catch (e) { fallbackRenderer(e); }
     }
     G.ready = true; $('play').disabled = false;
-    $('tinfo').textContent = `${RENDER_NAMES[G.renderer.kind]}${G.renderer.kind === 'three' ? ' · textures, ciel et modèles Poly Haven (CC0)' : ''} · NSX NA1 modèle Blender (${CAR.tris} tri) · ${G.storageOK ? 'sauvegarde locale active' : 'sauvegarde indisponible : jeu utilisable sans'}${G.renderWhy ? ' · ' + G.renderWhy : ''}`;
+    $('tinfo').textContent = `${RENDER_NAMES[G.renderer.kind]}${G.renderer.kind === 'three' ? ' · textures, ciel et modèles Poly Haven (CC0)' : ''} · NSX NA1 modèle Blender (${G.renderer.carTris || CAR.tris} tri${G.renderer.carTris ? ', version HD' : ''}) · ${G.storageOK ? 'sauvegarde locale active' : 'sauvegarde indisponible : jeu utilisable sans'}${G.renderWhy ? ' · ' + G.renderWhy : ''}`;
     requestAnimationFrame(frame);
   }, 30);
   $('play').onclick = () => { G.audio.start(); G.audio.setVolume(G.save.settings.vol); if (!G.sim || !G.ready) return; setMode('garage'); };

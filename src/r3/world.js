@@ -37,8 +37,8 @@ export async function buildWorld3(ctx, A, opt) {
   const nightMats = []; // { mat, base (emissive intensity at night) }
   const lights = { lamps: [] };
   // forest_ground_04 = grey stony dirt (shoulders, worn verge), forest_leaves_04 = needle litter under the firs
-  const [asph, gravel, grass, forest, rock, dirt, stone, conc, corr, shutter, brick] = await Promise.all(
-    ['asphalt_02', 'forest_ground_04', 'sparse_grass', 'forest_leaves_04', 'rock_face_03', 'forest_ground_04', 'japanese_stone_wall', 'garage_floor', 'corrugated_iron', 'painted_metal_shutter', 'painted_brick'].map(id => A.pbr(id)));
+  const [asph, gravel, grass, forest, rock, dirt, corr, shutter, brick] = await Promise.all(
+    ['asphalt_02', 'forest_ground_04', 'sparse_grass', 'forest_leaves_04', 'rock_face_03', 'forest_ground_04', 'corrugated_iron', 'painted_metal_shutter', 'painted_brick'].map(id => A.pbr(id)));
   const RH = (i, lat) => TRACK.roadHeight({ hc: TRACK.ys[i], bank: TRACK.bank[i], lat });
   const LP = (i, lat, dy = 0) => { const lx = TRACK.tz[i], lz = -TRACK.tx[i]; return [TRACK.xs[i] + lx * lat, RH(i, lat) + dy, TRACK.zs[i] + lz * lat]; };
   const ring = (r) => r % N; // rows 0..N inclusive (closing seam)

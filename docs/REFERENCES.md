@@ -1,4 +1,4 @@
-# Références et provenance — Jalon 0
+# Références et provenance — Jalon 0 + rendu réaliste
 
 Statut : les sources ci-dessous ont été consultées **par recherche web (extraits de résultats)**, pas en lecture intégrale.
 Chaque valeur « publiée » est à revérifier sur la page source avant la phase native.
@@ -42,6 +42,63 @@ Divergence signalée : pont 4AT 4,066 (j-garage) ou 4,428 (Acura US). Non utilis
 - `blender/nsx_na1.py` : modèle léger **original** construit par script, sans scan ni maillage tiers, à partir des cotes publiées et de proportions estimées.
 - Aucun logo ni badge ajouté ; la variante sans badge est donc celle par défaut.
 - Dossier de photos de référence (profil, face, 3/4, détails) : **à constituer** pour la phase native, avec provenance par image.
+
+## Ressources graphiques du rendu réaliste (Poly Haven, CC0)
+
+Toutes les ressources tierces viennent de [Poly Haven](https://polyhaven.com) sous licence **CC0** (domaine public, sans attribution obligatoire ; les auteurs sont cités par courtoisie). Elles sont téléchargées par `tools/fetch_assets.py`, qui garde la liste complète dans `assets_src/provenance.json`. Elles sont ensuite réduites et converties par `tools/process_models.py`, `tools/bake_impostors.py`, `tools/pack_assets.py` et `tools/slim_assets.py`, puis embarquées dans le HTML (`assets/manifest.json`).
+
+| Rôle dans le jeu | Ressource | Auteurs |
+|---|---|---|
+| HDRI (ciel et éclairage de jour) | [`kloofendal_48d_partly_cloudy_puresky`](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Greg Zaal, Jarod Guest |
+| HDRI (ciel et éclairage de nuit) | [`kloppenheim_02_puresky`](https://polyhaven.com/a/kloppenheim_02_puresky) | Greg Zaal, Jarod Guest |
+| HDRI (reflets dans l’atelier) | [`autoshop_01`](https://polyhaven.com/a/autoshop_01) | Oliksiy Yakovlyev |
+| Texture : route et parking | [`asphalt_02`](https://polyhaven.com/a/asphalt_02) | Rob Tuytel |
+| Texture : accotements, terre caillouteuse | [`forest_ground_04`](https://polyhaven.com/a/forest_ground_04) | Rob Tuytel, Rico Cilliers |
+| Texture : herbe | [`sparse_grass`](https://polyhaven.com/a/sparse_grass) | Amal Kumar |
+| Texture : aiguilles sous les sapins | [`forest_leaves_04`](https://polyhaven.com/a/forest_leaves_04) | Rob Tuytel |
+| Texture : roche des talus | [`rock_face_03`](https://polyhaven.com/a/rock_face_03) | Dario Barresi, Rico Cilliers |
+| Texture : sol de l’atelier | [`garage_floor`](https://polyhaven.com/a/garage_floor) | Jenelle van Heerden |
+| Texture : bardage de l’atelier | [`corrugated_iron`](https://polyhaven.com/a/corrugated_iron) | Jenelle van Heerden, Dimitrios Savva |
+| Texture : rideau métallique | [`painted_metal_shutter`](https://polyhaven.com/a/painted_metal_shutter) | Dario Barresi, Rico Cilliers, Charlotte Baglioni |
+| Texture : murs en brique | [`painted_brick`](https://polyhaven.com/a/painted_brick) | Amal Kumar |
+| Modèle : sapins (imposteurs 8 vues × 3 variantes) | [`fir_sapling_medium`](https://polyhaven.com/a/fir_sapling_medium) | Rob Tuytel, Rico Cilliers |
+| Modèle : touffes d’herbe (imposteurs) | [`grass_medium_01`](https://polyhaven.com/a/grass_medium_01) | Rob Tuytel, Rico Cilliers |
+| Modèle : rochers moussus | [`rock_moss_set_01`](https://polyhaven.com/a/rock_moss_set_01) | Kless Gyzen |
+| Modèle : rochers moussus | [`rock_moss_set_02`](https://polyhaven.com/a/rock_moss_set_02) | Kless Gyzen |
+| Modèle : fougères | [`fern_02`](https://polyhaven.com/a/fern_02) | Rob Tuytel, Rico Cilliers |
+| Modèle : buissons | [`shrub_04`](https://polyhaven.com/a/shrub_04) | Rico Cilliers |
+| Modèle : souches | [`tree_stump_01`](https://polyhaven.com/a/tree_stump_01) | Rob Tuytel |
+| Modèle : troncs morts | [`dead_tree_trunk`](https://polyhaven.com/a/dead_tree_trunk) | Rob Tuytel |
+| Modèle : poteaux électriques | [`modular_electricity_poles`](https://polyhaven.com/a/modular_electricity_poles) | James Ray Cock |
+| Modèle : séparateurs béton | [`concrete_road_barrier`](https://polyhaven.com/a/concrete_road_barrier) | Amal Kumar |
+| Modèle : lampadaires | [`street_lamp_01`](https://polyhaven.com/a/street_lamp_01) | Josh Dean |
+| Modèle : pneus usagés | [`old_tyre`](https://polyhaven.com/a/old_tyre) | MP |
+| Modèle : panneau sol glissant | [`WetFloorSign_01`](https://polyhaven.com/a/WetFloorSign_01) | Fran Calvente |
+| Modèle : cartons | [`cardboard_box_01`](https://polyhaven.com/a/cardboard_box_01) | Rahul Chaudhary |
+| Modèle : servante d’atelier | [`tool_cart`](https://polyhaven.com/a/tool_cart) | Savva Zakharov |
+| Modèle : chariot de rangement | [`industrial_storage_cart`](https://polyhaven.com/a/industrial_storage_cart) | Jule Bielitz |
+| Modèle : gonfleur | [`tire_pump`](https://polyhaven.com/a/tire_pump) | Garrison Gager |
+| Modèle : suspensions d’atelier | [`hanging_industrial_lamp`](https://polyhaven.com/a/hanging_industrial_lamp) | Kuutti Siitonen |
+| Modèle : extincteur | [`korean_fire_extinguisher_01`](https://polyhaven.com/a/korean_fire_extinguisher_01) | UM JOORIN |
+| Modèle : voiture bâchée | [`covered_car`](https://polyhaven.com/a/covered_car) | MP |
+| Modèle : appliques murales | [`industrial_wall_lamp`](https://polyhaven.com/a/industrial_wall_lamp) | Kuutti Siitonen |
+
+Transformations faites, sans aucun changement de licence :
+- textures ramenées à 512 ou 1024 px ;
+- modèles décimés ;
+- cartes alpha des feuillages fusionnées dans la couleur de base ;
+- sapins et herbe rendus en imposteurs (Blender Cycles) ;
+- HDRI réduites à 512×256 (jour) et 256×128 (nuit, atelier), avec le soleil plafonné pour les ombres.
+
+Le ciel affiché est l'hémisphère haut des mêmes HDRI.
+
+Créé pour le jeu, sans ressource tierce :
+- les rails, poteaux de balisage, panneaux de virage et miroirs ;
+- la route et le terrain, construits sur les données du tracé ;
+- le bâtiment de l'atelier et son enseigne ;
+- la NSX.
+
+La NSX vient de `blender/nsx_na1.py`. La version `--hd` (`exports/nsx_na1_hd.json`, environ 15 000 triangles) reprend les mêmes cotes que la version légère, avec un maillage plus dense et plus de détails.
 
 ## Son
 

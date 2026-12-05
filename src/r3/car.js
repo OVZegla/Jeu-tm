@@ -15,7 +15,7 @@ export function carMaterials() {
     black: new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.55, metalness: 0.0 }),
     glass: new THREE.MeshPhysicalMaterial({ color: 0x05070a, roughness: 0.02, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.0, specularIntensity: 1, envMapIntensity: 1.6 }),
     roof: new THREE.MeshPhysicalMaterial({ color: 0x050506, roughness: 0.25, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.05 }),
-    tail: new THREE.MeshPhysicalMaterial({ color: 0x5a0303, roughness: 0.12, clearcoat: 1, emissive: 0xff1a0a, emissiveIntensity: 0 }),
+    tail: new THREE.MeshPhysicalMaterial({ color: 0x5a0303, roughness: 0.12, clearcoat: 1, emissive: 0xff0400, emissiveIntensity: 0 }),
     amber: new THREE.MeshPhysicalMaterial({ color: 0xc66a0a, roughness: 0.15, clearcoat: 1, emissive: 0xff8a10, emissiveIntensity: 0 }),
     lamp: new THREE.MeshPhysicalMaterial({ color: 0xd8dde4, roughness: 0.05, metalness: 0.3, clearcoat: 1, emissive: 0xfff4e2, emissiveIntensity: 0 }),
     chrome: new THREE.MeshStandardMaterial({ color: 0xe8e8ea, roughness: 0.12, metalness: 1.0 }),
@@ -81,6 +81,11 @@ export class Car3 {
     this.spots = [0.6, -0.6].map(x => {
       const s = new THREE.SpotLight(0xfff1dc, 0, 120, 0.38, 0.5, 1.5); s.position.set(x, 0.74, 1.95); s.target.position.set(x * 0.6, 0.0, 22); this.root.add(s, s.target); return s;
     });
+    // lamp glows (additive sprites, read as bloom at night)
+    const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.18, 'rgba(255,255,255,.55)'); g.addColorStop(0.5, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+    const glow = (col, size, pos) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, fog: true })); sp.scale.set(size, size, 1); sp.position.set(...pos); sp.renderOrder = 6; this.root.add(sp); return sp; };
+    this.headGlow = [0.6, -0.6].map(x => glow(0xfff2dd, 1.1, [x, 0.74, 1.98]));
+    this.tailGlow = [0.6, -0.6, 0.3, -0.3].map(x => glow(0xff1206, 0.55, [x, 0.77, -2.33]));
     this.tailLight = new THREE.PointLight(0xff2010, 0, 6, 2); this.tailLight.position.set(0, 0.75, -2.45); this.root.add(this.tailLight);
     this.fenders = new WeakMap(); this.fenderObjs = [];
     this.fenderMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.035, side: THREE.DoubleSide });
@@ -109,9 +114,12 @@ export class Car3 {
     for (const o of this.fenderObjs) if (!want.includes(o)) this.root.remove(o);
     for (const o of want) if (o.parent !== this.root) this.root.add(o);
     this.fenderObjs = want;
-    const M = this.mats; M.lamp.emissiveIntensity = st.head * 6; M.tail.emissiveIntensity = st.tail * 5; M.amber.emissiveIntensity = st.head * 0.4;
+    const M = this.mats; M.lamp.emissiveIntensity = st.head * 6; M.tail.emissiveIntensity = st.tail * 3; M.amber.emissiveIntensity = st.head * 0.4;
     for (const s of this.spots) s.intensity = st.head * (st.garage ? 6 : 900);
     this.tailLight.intensity = st.tail * (st.brake ? 1.2 : 0.4);
+    const nightK = st.garage ? 0.5 : 0.25 + 0.75 * (st.night || 0);
+    for (const g of this.headGlow) g.material.opacity = st.head * nightK;
+    for (const g of this.tailGlow) g.material.opacity = Math.min(1, st.tail * 0.9) * nightK;
     this.ao.visible = true; this.ao.material.opacity = st.garage ? 0.7 : 0.55;
   }
 }

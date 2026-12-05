@@ -108,3 +108,7 @@ if os.path.exists(hd):
 json.dump(man, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=1)
 tot = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(OUT) for f in fs)
 print('assets total', tot // 1024, 'KiB')
+
+# keep the standalone HTML under the 16 MiB artifact limit
+import subprocess, sys
+subprocess.run([sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'slim_assets.py')], check=True)
